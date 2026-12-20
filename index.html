@@ -212,6 +212,62 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
   button:hover,.btn:hover{transform:none;box-shadow:none}
 }
 
+
+/* Correcciones puntuales de encabezado y etiquetas en móvil */
+@media(max-width:760px){
+  header .wrap{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    justify-items:center;
+    align-content:center;
+    gap:8px;
+    padding:9px 0;
+  }
+  header .brand{line-height:1.2}
+  header .actions{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    width:100%;
+    min-width:0;
+    gap:6px;
+  }
+  header .actions button{
+    width:100%;
+    min-width:0;
+    min-height:40px;
+    padding:8px 4px;
+    font-size:11px;
+    line-height:1.15;
+    white-space:nowrap;
+    flex:initial;
+  }
+  header .actions button:last-child{
+    min-width:0;
+    padding-inline:3px;
+    white-space:nowrap;
+  }
+  .product{overflow:hidden}
+  .product .visual{position:relative}
+  .stock-pill,.discount-pill{
+    top:7px;
+    max-width:calc(50% - 10px);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:8px;
+    line-height:1.25;
+    padding:4px 5px;
+    z-index:2;
+  }
+  .discount-pill{left:7px;right:auto}
+  .stock-pill{right:7px;left:auto}
+}
+@media(max-width:390px){
+  header .actions{gap:4px}
+  header .actions button{font-size:10px;padding-inline:2px}
+  .stock-pill,.discount-pill{font-size:7px;padding:4px 3px;max-width:calc(50% - 9px)}
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
