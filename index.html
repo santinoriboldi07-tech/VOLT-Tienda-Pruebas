@@ -88,7 +88,7 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 .hero-image{display:grid;place-items:center;min-width:0;padding:12px;border-radius:24px}
 .hero-image img{width:100%;height:auto;aspect-ratio:1/1;max-height:420px;object-fit:contain;display:block;border-radius:16px}
 :root:not([data-theme="light"]) .hero-image img{mix-blend-mode:lighten}
-:root[data-theme="light"] .hero-image img{filter:invert(1) hue-rotate(180deg)}
+:root[data-theme="light"] .hero-image img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
 @media(max-width:760px){.hero-image{padding:10px}.hero-image img{max-height:300px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
