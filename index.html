@@ -112,6 +112,106 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 :root:not([data-theme="light"]) .hero-image img{mix-blend-mode:lighten}
 :root[data-theme="light"] .hero-image img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
 @media(max-width:760px){.hero-image{padding:10px}.hero-image img{max-height:300px}}
+
+/* VOLT — optimización integral para celulares */
+@media(max-width:760px){
+  html{scroll-padding-top:72px}
+  body{font-size:14px}
+  .wrap{width:calc(100% - 24px)}
+  header{height:auto;min-height:66px}
+  header .wrap{min-height:66px;gap:8px;padding:9px 0;flex-wrap:wrap}
+  .brand{font-size:17px;letter-spacing:.16em;white-space:nowrap}
+  .actions{gap:6px}
+  .actions button,.actions .btn{padding:9px 11px;font-size:12px;min-height:40px}
+  .hero{padding:35px 0 28px;gap:20px}
+  .hero h1{font-size:clamp(37px,10vw,48px)}
+  .lead{font-size:15px;line-height:1.65}
+  .hero-image{padding:10px;border-radius:18px}
+  .hero-image img{height:210px}
+  .hero-buttons{gap:8px}
+  .hero-buttons button,.hero-buttons .btn{flex:1 1 145px}
+  .benefits{grid-template-columns:1fr;gap:8px;margin-bottom:30px}
+  .benefits div{padding:13px}
+  section.block{padding:24px 0 38px}
+  .section-head{margin-bottom:14px}
+  .section-head h2{font-size:26px}
+  .catalog-search{width:100%;max-width:none;margin:16px 0 12px}
+  .catalog-search input{font-size:16px}
+  .filters{gap:7px;margin:13px 0}
+  .filters button{padding:9px 12px;min-height:38px}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .product{padding:9px;border-radius:13px}
+  .visual{min-height:0;height:auto;aspect-ratio:1/1;font-size:48px}
+  .visual img{padding:5px}
+  .product h3{font-size:13px;line-height:1.35}
+  .desc{font-size:11px;line-height:1.4;min-height:0}
+  .price{font-size:17px}
+  .old{font-size:10px;margin-left:3px}
+  .stock{font-size:10px}
+  .discount-pill,.stock-pill{font-size:9px;padding:3px 5px;top:6px}
+  .discount-pill{left:6px}.stock-pill{right:6px}
+  .product .add,.product .ask,.product .details-button{font-size:11px;padding:10px 7px;min-height:40px}
+  .why{grid-template-columns:1fr;gap:9px}
+  .why article{padding:16px}
+  .cta{margin:12px 0 38px;padding:30px 16px;border-radius:17px}
+  .cta h2{font-size:25px}
+  footer{padding:20px 0}
+  .drawer{width:100%;padding:16px; padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .drawer-head h2{font-size:21px}
+  .cart-row{gap:8px;flex-wrap:wrap}
+  .qty button{min-width:38px;min-height:38px}
+  .total{font-size:18px}
+  .admin{padding:8px;align-items:start;overflow:auto}
+  .admin-box{width:100%;max-height:calc(100dvh - 16px);padding:14px;border-radius:14px}
+  .admin-top{align-items:flex-start;flex-wrap:wrap}
+  .admin-top h2{font-size:20px}
+  .admin-grid{grid-template-columns:1fr;gap:10px}
+  .field input,.field select,.field textarea,.login input{font-size:16px;min-height:43px}
+  .admin-product{grid-template-columns:minmax(0,1fr);gap:7px}
+  .admin-product .actions-mini{display:flex;flex-wrap:wrap;gap:6px}
+  .admin-product .actions-mini button{flex:1 1 auto;min-height:38px}
+  .sales-dashboard{padding:10px}
+  .sales-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .sales-metric,.sales-top{padding:10px}
+  .sales-metric b{font-size:18px}
+  .order-head,.order-foot{align-items:flex-start}
+  .order-foot{flex-direction:column}
+  .order-foot>span{display:flex;flex-wrap:wrap;gap:7px;width:100%}
+  .order-foot button{flex:1 1 145px;min-height:40px}
+  .history-row{overflow-wrap:anywhere}
+  .detail-backdrop{padding:8px;align-items:flex-start}
+  .detail-modal{width:100%;max-height:calc(100dvh - 16px);padding:13px;border-radius:16px;margin:auto 0}
+  .detail-layout{grid-template-columns:1fr;gap:12px}
+  .detail-photo{width:100%;max-height:230px}
+  .detail-info h2{font-size:22px}
+  .detail-actions button{min-height:43px}
+  .related-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  button,.btn{min-height:40px}
+}
+@media(max-width:390px){
+  .wrap{width:calc(100% - 20px)}
+  header .wrap{justify-content:space-between}
+  .brand{font-size:15px;letter-spacing:.12em}
+  .actions button,.actions .btn{padding:8px 9px;font-size:11px}
+  .hero h1{font-size:37px}
+  .products{gap:7px}
+  .product{padding:7px}
+  .product h3{font-size:12px}
+  .price{font-size:16px}
+  .discount-pill,.stock-pill{font-size:8px}
+  .sales-stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:340px){
+  .brand{font-size:14px}
+  .actions{gap:4px}
+  .actions button,.actions .btn{padding:7px;font-size:10px}
+  .products{grid-template-columns:1fr}
+}
+@media(hover:none){
+  .product:hover,.product:hover .visual img,.hero-image:hover img{transform:none}
+  button:hover,.btn:hover{transform:none;box-shadow:none}
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
