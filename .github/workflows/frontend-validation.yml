@@ -140,6 +140,10 @@ jobs:
           # Cart drawer and product detail dialog accessibility and keyboard support.
           for required in (
               'role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"',
+              'id="drawer" aria-hidden="true" role="dialog"',
+              "drawer.setAttribute('aria-hidden','false')",
+              "drawer.setAttribute('aria-hidden','true')",
+
               'aria-live="polite"',
               "event.key==='Escape'",
               "cartPreviousFocus.focus()",
