@@ -400,6 +400,7 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 <div class="volt-ai-candidate-list"><div class="volt-ai-candidate-top"><h5>Oportunidades evaluadas</h5><button class="outline small" onclick="exportVOLTCandidates()">Exportar CSV</button></div><div id="voltAICandidateList">Todavía no guardaste oportunidades en este navegador.</div></div>
 <div class="volt-ai-candidate-list"><h5>Comparador: mejores oportunidades</h5><p class="volt-ai-market-note">Ordenadas por puntaje orientativo. No representa demanda comprobada ni garantiza ventas.</p><div id="voltAIComparison">Evaluá productos para generar una comparación.</div></div>
 <div class="volt-ai-candidate-list" style="margin-top:14px"><h5>Planificador de ganancia mensual</h5><p class="volt-ai-market-note">Calculá cuántas unidades necesitarías vender para alcanzar un objetivo. Usa las ganancias estimadas de tus oportunidades guardadas.</p><div class="volt-ai-research-form"><div class="field"><label for="voltAIPlanCandidate">Producto evaluado</label><select id="voltAIPlanCandidate"><option value="">Guardá una oportunidad primero</option></select></div><div class="field"><label for="voltAIPlanTarget">Ganancia mensual objetivo (ARS)</label><input id="voltAIPlanTarget" type="number" min="1" placeholder="Ej. 300000"></div><div class="field"><label for="voltAIPlanFixed">Costos fijos mensuales (ARS)</label><input id="voltAIPlanFixed" type="number" min="0" placeholder="Ej. 50000"></div><div class="field"><label for="voltAIPlanDays">Días de venta al mes</label><input id="voltAIPlanDays" type="number" min="1" max="31" value="26"></div></div><div class="volt-ai-research-actions"><button class="primary small" onclick="calculateVOLTMonthlyPlan()">Calcular objetivo</button></div><div id="voltAIPlanResult" class="volt-ai-copy" aria-live="polite" style="margin-top:10px">Elegí una oportunidad e ingresá tu objetivo mensual para calcular las unidades necesarias.</div><small>Estimación matemática: no contempla impuestos, devoluciones, pérdidas, variaciones de costos ni demanda real. No crea pedidos ni modifica stock.</small></div>
+<div class="volt-ai-candidate-list" style="margin-top:14px"><h5>Simulador de precios y rentabilidad</h5><p class="volt-ai-market-note">Probá tres precios posibles para un producto guardado y compará cuánto ganarías por unidad y por mes.</p><div class="volt-ai-research-form"><div class="field"><label for="voltAIPriceCandidate">Producto evaluado</label><select id="voltAIPriceCandidate" onchange="loadVOLTPriceScenario()"><option value="">Guardá una oportunidad primero</option></select></div><div class="field"><label for="voltAIPriceUnits">Unidades estimadas por mes</label><input id="voltAIPriceUnits" type="number" min="1" step="1" value="20"></div><div class="field"><label for="voltAIPriceLow">Precio conservador (ARS)</label><input id="voltAIPriceLow" type="number" min="0" step="0.01" placeholder="Precio bajo"></div><div class="field"><label for="voltAIPriceBase">Precio intermedio (ARS)</label><input id="voltAIPriceBase" type="number" min="0" step="0.01" placeholder="Precio medio"></div><div class="field"><label for="voltAIPriceHigh">Precio competitivo alto (ARS)</label><input id="voltAIPriceHigh" type="number" min="0" step="0.01" placeholder="Precio alto"></div></div><div class="volt-ai-research-actions"><button class="primary small" onclick="calculateVOLTPriceScenarios()">Comparar precios</button></div><div id="voltAIPriceResult" class="volt-ai-copy" aria-live="polite" style="margin-top:10px">Seleccioná un producto para cargar tres escenarios de precio.</div><small>El costo usado incluye proveedor, envío por unidad y otros costos registrados. No contempla impuestos, devoluciones ni costos que no hayas ingresado. El precio alto no significa que el mercado lo acepte: validá competidores y demanda.</small></div>
 <div class="volt-ai-ideas"><h5>Categorías para explorar</h5><div class="volt-ai-idea-tags"><span>Hogar</span><span>Mascotas</span><span>Fitness</span><span>Automotor</span><span>Belleza</span><span>Moda</span><span>Tecnología</span></div><small>Son líneas de investigación, no rankings de ventas ni tendencias verificadas.</small></div>
 </div>
 <div class="volt-ai-box" style="margin-top:14px"><h4>Panel de decisiones comerciales</h4><p>Clasificación automática de tus oportunidades guardadas según rentabilidad y puntaje orientativo.</p><div id="voltAIDecisionPanel" class="volt-ai-grid"><p class="volt-ai-copy">Evaluá productos para generar decisiones.</p></div><small>Reglas orientativas: no reemplazan validar demanda, impuestos, garantías, logística ni condiciones reales del proveedor.</small></div>
@@ -632,6 +633,40 @@ function evaluateVOLTCandidate(){
  const items=getVOLTCandidates();items.unshift(candidate);if(saveVOLTCandidates(items.slice(0,50)))renderVOLTCandidates();
  out.innerHTML='<p><b>Ganancia estimada por unidad:</b> '+money(profit)+'</p><p><b>Margen estimado:</b> '+margin.toFixed(1).replace('.',',')+'%</p><p><b>Puntaje orientativo:</b> '+score+'/100</p><p>'+esc(verdict)+'</p><small>Estimación basada en los datos ingresados; no verifica demanda real, impuestos ni costos no declarados.</small>';
 }
+function renderVOLTPriceSimulator(items){
+ const select=document.getElementById('voltAIPriceCandidate');if(!select)return;
+ const previous=select.value;
+ select.innerHTML=items.length?items.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.name)+'</option>').join(''):'<option value="">No hay oportunidades guardadas</option>';
+ if(items.some(c=>String(c.id)===previous))select.value=previous;
+ else if(items.length)select.value=String(items[0].id);
+ if(select.value)loadVOLTPriceScenario();
+}
+function loadVOLTPriceScenario(){
+ const id=document.getElementById('voltAIPriceCandidate')?.value;
+ const c=getVOLTCandidates().find(x=>String(x.id)===String(id));if(!c)return;
+ const set=(field,value)=>{const el=document.getElementById(field);if(el)el.value=Number(value)>0?Number(value).toFixed(2):''};
+ set('voltAIPriceLow',Number(c.price)*0.9);
+ set('voltAIPriceBase',c.price);
+ set('voltAIPriceHigh',Number(c.price)*1.1);
+ const out=document.getElementById('voltAIPriceResult');if(out)out.textContent='Escenarios cargados para '+c.name+'. Podés modificar los precios y la cantidad mensual antes de comparar.';
+}
+function calculateVOLTPriceScenarios(){
+ const items=getVOLTCandidates(),id=document.getElementById('voltAIPriceCandidate')?.value;
+ const c=items.find(x=>String(x.id)===String(id));
+ const out=document.getElementById('voltAIPriceResult');if(!out)return;
+ const unitsRaw=document.getElementById('voltAIPriceUnits')?.value||'';
+ const prices=['voltAIPriceLow','voltAIPriceBase','voltAIPriceHigh'].map(id=>document.getElementById(id)?.value||'');
+ const units=Number(unitsRaw);
+ if(!c){out.textContent='Primero guardá una oportunidad para simular sus precios.';return}
+ if(!unitsRaw||!Number.isInteger(units)||units<1||prices.some(v=>v===''||!Number.isFinite(Number(v))||Number(v)<=0)){out.textContent='Ingresá una cantidad mensual entera mayor a cero y tres precios mayores a cero.';return}
+ const cost=Number(c.cost)+Number(c.shipping)+Number(c.fees);
+ if(!Number.isFinite(cost)||cost<0){out.textContent='Los costos guardados no son válidos. Revisá la oportunidad.';return}
+ const labels=['Conservador','Intermedio','Competitivo alto'];
+ const scenarios=prices.map((v,i)=>{const price=Number(v),profit=price-cost,margin=profit/price*100;return {label:labels[i],price,profit,margin,monthly:profit*units}});
+ const best=[...scenarios].sort((a,b)=>b.monthly-a.monthly)[0];
+ const fmt=n=>Number(n).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ out.innerHTML='<p><b>Producto:</b> '+esc(c.name)+' · <b>Costo total estimado por unidad:</b> '+money(cost)+'</p>'+scenarios.map(x=>'<article class="volt-ai-candidate"><div class="volt-ai-candidate-top"><b>'+x.label+'</b><b>'+money(x.profit)+'/unidad</b></div><small>Precio: '+money(x.price)+' · Margen: '+fmt(x.margin)+'% · Resultado mensual estimado: '+money(x.monthly)+' ('+units+' unidades)</small><small>'+(x.profit>0?'Rentable según los costos ingresados.':'No rentable: el precio no cubre los costos ingresados.')+'</small></article>').join('')+'<p><b>Punto de equilibrio:</b> '+money(cost)+' por unidad, antes de impuestos y costos no incluidos.</p><p><b>Mayor resultado de los escenarios:</b> '+best.label+' ('+money(best.monthly)+' al mes).</p><small>La comparación es matemática; no predice ventas ni recomienda automáticamente subir el precio.</small>';
+}
 function renderVOLTMonthlyPlanner(items){
  const select=document.getElementById('voltAIPlanCandidate');if(!select)return;
  const previous=select.value;
@@ -667,6 +702,7 @@ function renderVOLTDecisionPanel(items){
 function renderVOLTCandidates(){
  const el=document.getElementById('voltAICandidateList');if(!el)return;
  const items=getVOLTCandidates();
+ renderVOLTPriceSimulator(items);
  renderVOLTMonthlyPlanner(items);
  renderVOLTDecisionPanel(items);
  const comparison=document.getElementById('voltAIComparison');
