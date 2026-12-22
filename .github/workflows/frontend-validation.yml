@@ -137,6 +137,16 @@ jobs:
               if required not in scripts[0]:
                   raise SystemExit(f"Missing cart stale-item protection: {required}")
 
+          # Cart drawer accessibility and keyboard support.
+          for required in (
+              'role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"',
+              'aria-live="polite"',
+              "event.key==='Escape'",
+              "cartPreviousFocus.focus()",
+          ):
+              if required not in html and required not in scripts[0]:
+                  raise SystemExit(f"Missing accessible cart behavior: {required}")
+
           print("Static storefront safety checks passed.")
           PY
           node --check /tmp/volt-storefront.js
