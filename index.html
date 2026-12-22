@@ -590,7 +590,7 @@ function exportVOLTResearchNotes(){
  const columns=['Producto','Proveedor','Precio ARS','Envio ARS','Compra minima ARS','Enlace','Observaciones','Fecha'];
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const rows=notes.map(n=>[n.product,n.supplier,n.price,n.shipping,n.minimum,n.url,n.details,n.createdAt].map(quote).join(';'));
- const csv='\\uFEFF'+[columns.map(quote).join(';'),...rows].join('\\r\\n');
+ const csv='\uFEFF'+[columns.map(quote).join(';'),...rows].join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='volt-store-investigacion.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
