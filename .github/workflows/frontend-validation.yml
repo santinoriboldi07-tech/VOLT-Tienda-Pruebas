@@ -54,6 +54,19 @@ jobs:
           if ".from('orders').insert" in checkout.group(1):
               raise SystemExit("Unsafe direct browser INSERT into orders is not allowed")
 
+          if "const TEST_MODE_READ_ONLY=true;" not in scripts[0]:
+              raise SystemExit("The test storefront must remain read-only against shared Supabase")
+          if scripts[0].count("if(TEST_MODE_READ_ONLY){blockTestWrite();return}") < 5:
+              raise SystemExit("A product or order write action is missing its read-only guard")
+          if "isAdmin&&!TEST_MODE_READ_ONLY" not in scripts[0]:
+              raise SystemExit("Automatic catalog synchronization must remain disabled in test mode")
+          for message in (
+              "La recuperación de contraseña está deshabilitada",
+              "El cambio de contraseña está deshabilitado",
+          ):
+              if message not in scripts[0]:
+                  raise SystemExit("Shared account recovery/update must remain disabled in test mode")
+
           if 'name="robots" content="noindex,nofollow"' not in html:
               raise SystemExit("The test storefront must remain excluded from search indexing")
           print("Static storefront safety checks passed.")
