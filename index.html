@@ -633,6 +633,35 @@ footer{padding:28px 0;font-size:11px}
  .volt-intro-line{width:min(48vw,230px)}
 }
 
+
+/* Ajuste fino de selectores de color en pantallas táctiles */
+@media (max-width: 760px){
+  .product .colors,
+  .related-products .colors,
+  .modal .colors{
+    gap:6px;
+    margin:9px 0 2px;
+    align-items:center;
+  }
+  .product .swatch,
+  .related-products .swatch,
+  .modal .swatch{
+    width:16px;
+    height:16px;
+    min-width:16px;
+    min-height:16px;
+    flex:0 0 16px;
+    border-width:1.5px;
+    box-shadow:0 0 0 1px #cbd0d7;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .product .swatch.selected,
+  .related-products .swatch.selected,
+  .modal .swatch.selected{
+    box-shadow:0 0 0 1.5px var(--blue);
+  }
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
