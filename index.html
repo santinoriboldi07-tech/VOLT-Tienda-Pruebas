@@ -399,6 +399,7 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 <div id="voltAICandidateResult" class="volt-ai-copy" aria-live="polite">Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.</div>
 <div class="volt-ai-candidate-list"><div class="volt-ai-candidate-top"><h5>Oportunidades evaluadas</h5><button class="outline small" onclick="exportVOLTCandidates()">Exportar CSV</button></div><div id="voltAICandidateList">Todavía no guardaste oportunidades en este navegador.</div></div>
 <div class="volt-ai-candidate-list"><h5>Comparador: mejores oportunidades</h5><p class="volt-ai-market-note">Ordenadas por puntaje orientativo. No representa demanda comprobada ni garantiza ventas.</p><div id="voltAIComparison">Evaluá productos para generar una comparación.</div></div>
+<div class="volt-ai-candidate-list" style="margin-top:14px"><h5>Planificador de ganancia mensual</h5><p class="volt-ai-market-note">Calculá cuántas unidades necesitarías vender para alcanzar un objetivo. Usa las ganancias estimadas de tus oportunidades guardadas.</p><div class="volt-ai-research-form"><div class="field"><label for="voltAIPlanCandidate">Producto evaluado</label><select id="voltAIPlanCandidate"><option value="">Guardá una oportunidad primero</option></select></div><div class="field"><label for="voltAIPlanTarget">Ganancia mensual objetivo (ARS)</label><input id="voltAIPlanTarget" type="number" min="1" placeholder="Ej. 300000"></div><div class="field"><label for="voltAIPlanFixed">Costos fijos mensuales (ARS)</label><input id="voltAIPlanFixed" type="number" min="0" placeholder="Ej. 50000"></div><div class="field"><label for="voltAIPlanDays">Días de venta al mes</label><input id="voltAIPlanDays" type="number" min="1" max="31" value="26"></div></div><div class="volt-ai-research-actions"><button class="primary small" onclick="calculateVOLTMonthlyPlan()">Calcular objetivo</button></div><div id="voltAIPlanResult" class="volt-ai-copy" aria-live="polite" style="margin-top:10px">Elegí una oportunidad e ingresá tu objetivo mensual para calcular las unidades necesarias.</div><small>Estimación matemática: no contempla impuestos, devoluciones, pérdidas, variaciones de costos ni demanda real. No crea pedidos ni modifica stock.</small></div>
 <div class="volt-ai-ideas"><h5>Categorías para explorar</h5><div class="volt-ai-idea-tags"><span>Hogar</span><span>Mascotas</span><span>Fitness</span><span>Automotor</span><span>Belleza</span><span>Moda</span><span>Tecnología</span></div><small>Son líneas de investigación, no rankings de ventas ni tendencias verificadas.</small></div>
 </div>
 <div class="volt-ai-box" style="margin-top:14px"><h4>Panel de decisiones comerciales</h4><p>Clasificación automática de tus oportunidades guardadas según rentabilidad y puntaje orientativo.</p><div id="voltAIDecisionPanel" class="volt-ai-grid"><p class="volt-ai-copy">Evaluá productos para generar decisiones.</p></div><small>Reglas orientativas: no reemplazan validar demanda, impuestos, garantías, logística ni condiciones reales del proveedor.</small></div>
@@ -631,6 +632,26 @@ function evaluateVOLTCandidate(){
  const items=getVOLTCandidates();items.unshift(candidate);if(saveVOLTCandidates(items.slice(0,50)))renderVOLTCandidates();
  out.innerHTML='<p><b>Ganancia estimada por unidad:</b> '+money(profit)+'</p><p><b>Margen estimado:</b> '+margin.toFixed(1).replace('.',',')+'%</p><p><b>Puntaje orientativo:</b> '+score+'/100</p><p>'+esc(verdict)+'</p><small>Estimación basada en los datos ingresados; no verifica demanda real, impuestos ni costos no declarados.</small>';
 }
+function renderVOLTMonthlyPlanner(items){
+ const select=document.getElementById('voltAIPlanCandidate');if(!select)return;
+ const previous=select.value;
+ const profitable=items.filter(c=>Number(c.profit)>0);
+ select.innerHTML=profitable.length?profitable.map(c=>'<option value="'+Number(c.id)+'">'+esc(c.name)+' · '+money(c.profit)+'/u.</option>').join(''):'<option value="">No hay oportunidades rentables guardadas</option>';
+ if(profitable.some(c=>String(c.id)===previous))select.value=previous;
+}
+function calculateVOLTMonthlyPlan(){
+ const items=getVOLTCandidates(),id=document.getElementById('voltAIPlanCandidate')?.value;
+ const targetRaw=document.getElementById('voltAIPlanTarget')?.value||'',fixedRaw=document.getElementById('voltAIPlanFixed')?.value||'0',daysRaw=document.getElementById('voltAIPlanDays')?.value||'';
+ const out=document.getElementById('voltAIPlanResult');if(!out)return;
+ const candidate=items.find(c=>String(c.id)===String(id));
+ const target=Number(targetRaw),fixed=Number(fixedRaw),days=Number(daysRaw);
+ if(!candidate){out.textContent='Primero guardá una oportunidad con ganancia estimada positiva.';return}
+ if(!targetRaw||!Number.isFinite(target)||target<=0||!Number.isFinite(fixed)||fixed<0||!daysRaw||!Number.isInteger(days)||days<1||days>31){out.textContent='Ingresá una ganancia objetivo mayor a cero, costos fijos válidos y entre 1 y 31 días de venta.';return}
+ const unitProfit=Number(candidate.profit);
+ if(!Number.isFinite(unitProfit)||unitProfit<=0){out.textContent='Este producto no tiene una ganancia estimada positiva. Revisá sus costos y precio.';return}
+ const units=Math.ceil((target+fixed)/unitProfit),daily=Math.ceil(units/days),revenue=units*Number(candidate.price||0),gross=units*unitProfit-fixed;
+ out.innerHTML='<p><b>Producto:</b> '+esc(candidate.name)+'</p><p><b>Ganancia estimada por unidad:</b> '+money(unitProfit)+'</p><p><b>Unidades necesarias al mes:</b> '+units.toLocaleString('es-AR')+'</p><p><b>Promedio diario:</b> '+daily.toLocaleString('es-AR')+' unidades en '+days+' días de venta</p><p><b>Facturación estimada:</b> '+money(revenue)+'</p><p><b>Ganancia luego de costos fijos:</b> '+money(gross)+'</p><small>Objetivo: '+money(target)+' · Costos fijos considerados: '+money(fixed)+'. Es una proyección, no una garantía de ventas.</small>';
+}
 function renderVOLTDecisionPanel(items){
  const el=document.getElementById('voltAIDecisionPanel');if(!el)return;
  if(!items.length){el.innerHTML='<p class="volt-ai-copy">Todavía no hay oportunidades evaluadas.</p>';return}
@@ -646,6 +667,7 @@ function renderVOLTDecisionPanel(items){
 function renderVOLTCandidates(){
  const el=document.getElementById('voltAICandidateList');if(!el)return;
  const items=getVOLTCandidates();
+ renderVOLTMonthlyPlanner(items);
  renderVOLTDecisionPanel(items);
  const comparison=document.getElementById('voltAIComparison');
  if(!items.length){el.textContent='Todavía no guardaste oportunidades en este navegador.';if(comparison)comparison.textContent='Evaluá productos para generar una comparación.';return}
