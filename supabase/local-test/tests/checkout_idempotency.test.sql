@@ -126,7 +126,16 @@ select is(
 
 select throws_ok(
   format(
-    'select public.cancel_order(%L::uuid)',
+    $sql$do $do$
+    begin
+      perform set_config(
+        'request.jwt.claims',
+        '{"role":"authenticated","app_metadata":{"role":"store_admin"}}',
+        true
+      );
+      perform public.cancel_order(%L::uuid);
+    end
+    $do$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000001'::uuid)
   ),
@@ -151,9 +160,18 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$select public.confirm_order(
-    (select id from public.orders where customer_name = 'Cliente legado')
-  )$$,
+  $sql$do $do$
+  begin
+    perform set_config(
+      'request.jwt.claims',
+      '{"role":"authenticated","app_metadata":{"role":"store_admin"}}',
+      true
+    );
+    perform public.confirm_order(
+      (select id from public.orders where customer_name = 'Cliente legado')
+    );
+  end
+  $do$sql$,
   'confirmar un pedido legado descuenta stock en ese momento'
 );
 
@@ -164,9 +182,18 @@ select is(
 );
 
 select lives_ok(
-  $$select public.cancel_order(
-    (select id from public.orders where customer_name = 'Cliente legado')
-  )$$,
+  $sql$do $do$
+  begin
+    perform set_config(
+      'request.jwt.claims',
+      '{"role":"authenticated","app_metadata":{"role":"store_admin"}}',
+      true
+    );
+    perform public.cancel_order(
+      (select id from public.orders where customer_name = 'Cliente legado')
+    );
+  end
+  $do$sql$,
   'cancelar un pedido legado confirmado devuelve stock'
 );
 
