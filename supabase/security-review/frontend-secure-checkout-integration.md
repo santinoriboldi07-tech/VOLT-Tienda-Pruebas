@@ -5,7 +5,12 @@ No se modifica Supabase, no se despliega la Edge Function y no se toca la tienda
 
 ## Estado actual confirmado
 
-El checkout de `index.html` todavía ejecuta `sbClient.from('orders').insert(payload)`. La función `create-order` ya espera `captcha_token`, `idempotency_key`, datos del comprador, `payment_method` y artículos con `product_id`, `quantity` y `color`. La función no acepta precios ni totales del navegador como fuente de verdad: los calcula la base de datos.
+- **Repositorio principal `VOLT-Tienda`:** no fue modificado. Su checkout anterior no debe considerarse protegido ni migrado.
+- **Repositorio de pruebas `VOLT-Tienda-Pruebas`:** el checkout quedó deshabilitado; el botón del carrito informa que la compra está en preparación y la función de checkout no inserta pedidos. El panel está en modo de solo lectura frente al proyecto Supabase compartido: no sincroniza productos, no modifica stock ni pedidos y no permite recuperación/cambio de contraseña desde esta versión.
+- La página de pruebas puede leer el catálogo y los pedidos existentes, pero no debe usarse para operaciones administrativas.
+- La función `create-order` espera `captcha_token`, `idempotency_key`, datos del comprador, `payment_method` y artículos con `product_id`, `quantity` y `color`. No acepta precios ni totales del navegador como fuente de verdad: los calcula la base de datos.
+
+El checkout seguro sigue sin estar habilitado. No se ejecutó SQL, no se desplegó la Edge Function y no se modificó el proyecto Supabase compartido.
 
 ## Contrato que debe implementar el navegador
 
