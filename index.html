@@ -385,6 +385,22 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 </div>
 <small>Directorio de investigación, no proveedores aprobados por VOLT. Confirmá CUIT, factura, garantía, stock, costos de envío y política de cambios antes de comprar.</small>
 </div>
+<div class="volt-ai-market volt-ai-supplier-tracker">
+<h5>Seguimiento de proveedores</h5>
+<p class="volt-ai-market-note">Registrá tus contactos y evaluá su estado con información que hayas comprobado. El puntaje es tu valoración, no una verificación automática.</p>
+<div class="volt-ai-notebook-grid">
+<div class="field"><label for="voltAISupplierName">Proveedor / empresa</label><input id="voltAISupplierName" placeholder="Nombre comercial"></div>
+<div class="field"><label for="voltAISupplierContact">Contacto (web, email o WhatsApp)</label><input id="voltAISupplierContact" placeholder="Dato de contacto"></div>
+<div class="field"><label for="voltAISupplierStatus">Estado de evaluación</label><select id="voltAISupplierStatus"><option value="Por contactar">Por contactar</option><option value="Contactado">Contactado</option><option value="Esperando respuesta">Esperando respuesta</option><option value="Verificación pendiente">Verificación pendiente</option><option value="Aprobado para prueba">Aprobado para prueba</option><option value="Descartado">Descartado</option></select></div>
+<div class="field"><label for="voltAISupplierRating">Valoración propia (1 a 5)</label><select id="voltAISupplierRating"><option value="0">Sin evaluar</option><option value="1">1 - Muy mala</option><option value="2">2 - Mala</option><option value="3">3 - Regular</option><option value="4">4 - Buena</option><option value="5">5 - Muy buena</option></select></div>
+<div class="field"><label for="voltAISupplierMinimum">Compra mínima (ARS)</label><input id="voltAISupplierMinimum" type="number" min="0" placeholder="Si corresponde"></div>
+<div class="field"><label for="voltAISupplierDate">Última verificación</label><input id="voltAISupplierDate" type="date"></div>
+<div class="field" style="grid-column:1/-1"><label for="voltAISupplierNotes">Condiciones y observaciones</label><textarea id="voltAISupplierNotes" rows="3" placeholder="Factura, garantía, stock, cambios, tiempos de entrega, costos..."></textarea></div>
+</div>
+<div class="volt-ai-research-actions"><button class="primary small" onclick="saveVOLTSupplier()">Guardar proveedor</button><button class="outline small" onclick="exportVOLTSuppliers()">Exportar proveedores CSV</button></div>
+<div id="voltAISupplierList" class="volt-ai-notes-list">Todavía no guardaste proveedores.</div>
+<small>Los datos se guardan en este navegador. “Aprobado para prueba” es una decisión tuya y no significa que VOLT haya verificado legalmente a la empresa. No se contacta ni se compra automáticamente.</small>
+</div>
 <div class="volt-ai-research-form">
 <div class="field"><label for="voltAICandidateName">Producto</label><input id="voltAICandidateName" placeholder="Ej. Organizador para auto"></div>
 <div class="field"><label for="voltAICandidateCategory">Categoría</label><select id="voltAICandidateCategory"><option>Hogar y organización</option><option>Mascotas</option><option>Deportes y fitness</option><option>Automotor</option><option>Belleza y cuidado personal</option><option>Moda y accesorios</option><option>Tecnología</option><option>Otros</option></select></div>
@@ -532,6 +548,7 @@ function renderVOLTAI(){
  if(!el('voltAIProducts'))return;
  renderVOLTCandidates();
  renderVOLTResearchNotes();
+ renderVOLTSuppliers();
  el('voltAIProducts').textContent=active.length;
  el('voltAILowStock').textContent=low.length;
  el('voltAISales').textContent=confirmed.length;
@@ -576,6 +593,46 @@ function saveVOLTResearchNote(){
  if(!saveVOLTResearchNotes(notes.slice(0,100)))return;
  ['voltAINoteProduct','voltAINoteSupplier','voltAINotePrice','voltAINoteShipping','voltAINoteMOQ','voltAINoteUrl','voltAINoteDetails'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
  renderVOLTResearchNotes();
+}
+const VOLT_SUPPLIERS_KEY='volt_ai_suppliers_v1';
+function getVOLTSuppliers(){try{const v=JSON.parse(localStorage.getItem(VOLT_SUPPLIERS_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function saveVOLTSuppliers(items){try{localStorage.setItem(VOLT_SUPPLIERS_KEY,JSON.stringify(items));return true}catch(e){alert('No se pudieron guardar los proveedores en este navegador.');return false}}
+function saveVOLTSupplier(){
+ const val=id=>(document.getElementById(id)?.value||'').trim();
+ const name=val('voltAISupplierName'),contact=val('voltAISupplierContact'),status=val('voltAISupplierStatus'),rating=Number(val('voltAISupplierRating')||0),minimum=Number(val('voltAISupplierMinimum')||0),date=val('voltAISupplierDate'),notes=val('voltAISupplierNotes');
+ if(!name){alert('Ingresá el nombre del proveedor.');return}
+ if(!Number.isFinite(minimum)||minimum<0||!Number.isInteger(rating)||rating<0||rating>5){alert('Revisá la compra mínima y la valoración.');return}
+ const items=getVOLTSuppliers(),existing=items.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+ const record={id:existing>=0?items[existing].id:Date.now(),name,contact,status,rating,minimum,date,notes,updatedAt:new Date().toISOString(),createdAt:existing>=0?items[existing].createdAt:new Date().toISOString()};
+ if(existing>=0)items[existing]=record;else items.unshift(record);
+ if(saveVOLTSuppliers(items.slice(0,100))){
+  ['voltAISupplierName','voltAISupplierContact','voltAISupplierMinimum','voltAISupplierDate','voltAISupplierNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+  const st=document.getElementById('voltAISupplierStatus');if(st)st.value='Por contactar';
+  const rt=document.getElementById('voltAISupplierRating');if(rt)rt.value='0';
+  renderVOLTSuppliers();
+ }
+}
+function renderVOLTSuppliers(){
+ const el=document.getElementById('voltAISupplierList');if(!el)return;
+ const items=getVOLTSuppliers();
+ if(!items.length){el.textContent='Todavía no guardaste proveedores.';return}
+ const order={'Aprobado para prueba':0,'Verificación pendiente':1,'Esperando respuesta':2,'Contactado':3,'Por contactar':4,'Descartado':5};
+ items.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)||String(a.name).localeCompare(String(b.name),'es'));
+ el.innerHTML=items.map(p=>'<article class="volt-ai-note"><div class="volt-ai-note-top"><div><b>'+esc(p.name)+'</b><small>'+esc(p.status)+' · '+(Number(p.rating)>0?'Valoración propia: '+p.rating+'/5':'Sin valorar')+'</small></div><b>'+(Number(p.minimum)>0?money(p.minimum):'Compra mínima s/d')+'</b></div>'+(p.contact?'<small>Contacto: '+esc(p.contact)+'</small>':'')+(p.date?'<small>Última verificación: '+esc(p.date)+'</small>':'')+(p.notes?'<small>'+esc(p.notes)+'</small>':'')+'<div class="volt-ai-note-actions"><button class="outline small" onclick="deleteVOLTSupplier('+Number(p.id)+')">Eliminar</button></div></article>').join('');
+}
+function deleteVOLTSupplier(id){
+ if(!confirm('¿Eliminar este proveedor del registro local?'))return;
+ if(saveVOLTSuppliers(getVOLTSuppliers().filter(p=>Number(p.id)!==Number(id))))return;
+ renderVOLTSuppliers();
+}
+function exportVOLTSuppliers(){
+ const items=getVOLTSuppliers();if(!items.length){alert('Todavía no hay proveedores para exportar.');return}
+ const cols=['Proveedor','Contacto','Estado','Valoracion propia','Compra minima ARS','Ultima verificacion','Observaciones'];
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=items.map(p=>[p.name,p.contact,p.status,p.rating,p.minimum,p.date,p.notes].map(quote).join(';'));
+ const csv='\uFEFF'+[cols.map(quote).join(';'),...rows].join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='volt-store-proveedores.csv';a.click();URL.revokeObjectURL(url);
 }
 function renderVOLTResearchNotes(){
  const el=document.getElementById('voltAIResearchNotes');if(!el)return;
