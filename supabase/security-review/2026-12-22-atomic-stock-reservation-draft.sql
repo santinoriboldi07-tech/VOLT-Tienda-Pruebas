@@ -170,9 +170,9 @@ grant execute on function public.create_order_with_stock(text, text, text, text,
   to service_role;
 
 -- Keep compatibility with orders created before stock reservation existed.
--- IMPORTANT: these two admin RPCs still need a verified admin-only authorization
--- predicate before deployment; the existing auth.uid() IS NOT NULL check is not
--- sufficient because any signed-in account can satisfy it.
+-- Admin RPCs below require app_metadata.role = 'store_admin'. Set this claim
+-- only through a trusted server-side/admin process after verifying the owner account.
+-- Do not use user_metadata: the user can edit that field.
 create or replace function public.confirm_order(p_order_id uuid)
 returns void
 language plpgsql
@@ -186,7 +186,11 @@ declare
   v_quantity integer;
   v_updated integer;
 begin
-  if auth.uid() is null then raise exception 'No autorizado'; end if;
+  -- Only server-managed app_metadata can grant store-admin privileges.
+  -- user_metadata is deliberately not trusted because users can edit it.
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'store_admin' then
+    raise exception 'No autorizado';
+  end if;
 
   select * into v_order
   from public.orders
@@ -233,7 +237,11 @@ declare
   v_quantity integer;
   v_updated integer;
 begin
-  if auth.uid() is null then raise exception 'No autorizado'; end if;
+  -- Only server-managed app_metadata can grant store-admin privileges.
+  -- user_metadata is deliberately not trusted because users can edit it.
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'store_admin' then
+    raise exception 'No autorizado';
+  end if;
 
   select * into v_order
   from public.orders
@@ -273,6 +281,13 @@ begin
    where id = p_order_id;
 end;
 $function$;
+
+-- Admin order actions are callable only by authenticated sessions; the function
+-- body additionally requires the server-managed app_metadata role claim.
+revoke all on function public.confirm_order(uuid) from public, anon;
+revoke all on function public.cancel_order(uuid) from public, anon;
+grant execute on function public.confirm_order(uuid) to authenticated;
+grant execute on function public.cancel_order(uuid) to authenticated;
 
 commit;
 
