@@ -897,8 +897,8 @@ function askCartWhatsApp(){
  });
  const message='Hola VOLT 👋 Quiero consultar por este carrito y coordinar la compra:\n\n'+lines.join('\n')+'\n\nTotal estimado: '+money(total)+'\n\n¿Me confirman disponibilidad, medios de pago y envío/entrega?';
  const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
- const opened=window.open(url,'_blank','noopener,noreferrer');
- if(!opened) window.location.href=url;
+ const opened=window.open(url,'_blank');
+ if(opened) opened.opener=null; else window.location.href=url;
 }
 async function checkout(){
  alert('La compra online está temporalmente deshabilitada en esta versión de pruebas mientras terminamos de validar el checkout seguro. No se registró ningún pedido ni se modificó el stock. Podés consultar por WhatsApp desde cada producto.');
