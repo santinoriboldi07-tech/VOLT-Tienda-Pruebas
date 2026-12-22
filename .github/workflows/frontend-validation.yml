@@ -154,6 +154,11 @@ jobs:
               "detailBackdrop.setAttribute('aria-hidden','true')",
               "detailPreviousFocus.focus()",
               "detailBackdrop.querySelector('.detail-close').focus()",
+              "function trapDialogFocus(event,dialog)",
+              "dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])')",
+              "trapDialogFocus(event,detail)",
+              "trapDialogFocus(event,drawer)",
+
           ):
               if required not in html and required not in scripts[0]:
                   raise SystemExit(f"Missing accessible product detail behavior: {required}")
