@@ -185,11 +185,11 @@ jobs:
               raise SystemExit("Every static image must provide alternative text")
 
           blank_links = re.findall(
-              r"<a\b(?=[^>]*\btarget=[\\"']_blank[\\"'])[^>]*>",
+              r"""<a\b(?=[^>]*\btarget=["']_blank["'])[^>]*>""",
               html,
               flags=re.IGNORECASE,
           )
-          if any(not re.search(r"\brel=[\\"'][^\\"']*\bnoopener\b", tag, flags=re.IGNORECASE) for tag in blank_links):
+          if any(not re.search(r"""\brel=["'][^"']*\bnoopener\b""", tag, flags=re.IGNORECASE) for tag in blank_links):
               raise SystemExit("Links opening a new tab must include rel=noopener")
 
           if not re.search(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)", html):
