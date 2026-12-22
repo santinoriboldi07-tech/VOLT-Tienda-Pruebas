@@ -661,7 +661,7 @@ function exportVOLTCandidates(){
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const classify=c=>Number(c.profit)<=0?'No rentable':Number(c.margin)<15?'Margen ajustado':Number(c.score)>=75?'Prometedora':'Para revisar';
  const rows=items.map(c=>[c.name,c.category,c.supplier,c.cost,c.price,c.shipping,c.fees,c.profit,Number(c.margin).toFixed(2),c.demand,c.competition,c.score,classify(c),c.sourceUrl,c.createdAt].map(quote).join(';'));
- const csv='\\uFEFF'+[columns.map(quote).join(';'),...rows].join('\\r\\n');
+ const csv='\uFEFF'+[columns.map(quote).join(';'),...rows].join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='volt-store-oportunidades.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
