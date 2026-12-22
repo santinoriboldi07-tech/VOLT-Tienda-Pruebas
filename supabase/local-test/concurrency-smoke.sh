@@ -80,7 +80,7 @@ SQL_C="select public.create_order_with_stock(
   null,
   null,
   'efectivo',
-  '[{\\"product_id\\":\\"local-race-distinct\\",\\"quantity\\":1,\\"color\\":\\"\\"}]'::jsonb
+  jsonb_build_array(jsonb_build_object('product_id','local-race-distinct','quantity',1,'color',''))
 );"
 SQL_D="select public.create_order_with_stock(
   '$KEY_D'::uuid,
@@ -90,7 +90,7 @@ SQL_D="select public.create_order_with_stock(
   null,
   null,
   'efectivo',
-  '[{\\"product_id\\":\\"local-race-distinct\\",\\"quantity\\":1,\\"color\\":\\"\\"}]'::jsonb
+  jsonb_build_array(jsonb_build_object('product_id','local-race-distinct','quantity',1,'color',''))
 );"
 
 psql "$DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "$SQL_C" >"$OUT_C" 2>"$ERR_C" &
