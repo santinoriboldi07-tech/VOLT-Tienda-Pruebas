@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405, origin);
-  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origen no permitido." }, 403, origin);
+  if (!origin || !allowedOrigins.has(origin)) return json({ error: "Origen no permitido." }, 403, origin);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
     if (delivery !== "Retiro coordinado" && address.length < 5) {
       return json({ error: "Falta la dirección de entrega." }, 400, origin);
     }
-    if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 30) {
+    if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 20) {
       return json({ error: "El carrito no es válido." }, 400, origin);
     }
 
@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
       if (message.includes("STOCK_INSUFFICIENT")) {
         return json({ error: "No hay stock suficiente de uno de los productos. Actualizá el carrito." }, 409, origin);
       }
-      if (message.includes("PRODUCT_UNAVAILABLE")) {
+      if (message.includes("PRODUCT_UNAVAILABLE") || message.includes("PRODUCT_PRICE_UNAVAILABLE")) {
         return json({ error: "Uno de los productos ya no está disponible." }, 409, origin);
       }
       return json({ error: "No se pudo registrar el pedido. Intentá nuevamente." }, 500, origin);
