@@ -126,6 +126,17 @@ jobs:
               if required not in html:
                   raise SystemExit(f"Missing safe cart inquiry behavior or disclaimer: {required}")
 
+          # Keep stale cart entries visible/removable and never silently omit them from WhatsApp.
+          for required in (
+              "Producto no disponible",
+              "Este artículo ya no figura en el catálogo.",
+              "hasUnavailable=true",
+              "Subtotal estimado de los productos identificados:",
+              "Los precios y el stock se deben confirmar antes de comprar.",
+          ):
+              if required not in scripts[0]:
+                  raise SystemExit(f"Missing cart stale-item protection: {required}")
+
           print("Static storefront safety checks passed.")
           PY
           node --check /tmp/volt-storefront.js
