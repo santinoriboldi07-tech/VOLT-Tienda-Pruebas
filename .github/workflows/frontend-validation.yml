@@ -1,0 +1,61 @@
+name: VOLT storefront validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/frontend-validation.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - ".github/workflows/frontend-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  storefront:
+    name: Validate storefront HTML and JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out test repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check inline JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(
+              r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>',
+              html,
+              flags=re.IGNORECASE | re.DOTALL,
+          )
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline application script, found {len(scripts)}")
+          Path("/tmp/volt-storefront.js").write_text(scripts[0], encoding="utf-8")
+
+          checkout = re.search(
+              r'async function checkout\\(\\)(.*?)\\nasync function openAdmin\\(',
+              scripts[0],
+              flags=re.DOTALL,
+          )
+          if not checkout:
+              raise SystemExit("Could not locate checkout function")
+          if ".from('orders').insert" in checkout.group(1):
+              raise SystemExit("Unsafe direct browser INSERT into orders is not allowed")
+
+          if 'name="robots" content="noindex,nofollow"' not in html:
+              raise SystemExit("The test storefront must remain excluded from search indexing")
+          print("Static storefront safety checks passed.")
+          PY
+          node --check /tmp/volt-storefront.js
