@@ -9,9 +9,16 @@
 begin;
 
 alter table public.orders
-  add column if not exists stock_reserved boolean not null default false;
+  add column if not exists stock_reserved boolean not null default false,
+  add column if not exists idempotency_key uuid,
+  add column if not exists payment_method text;
+
+create unique index if not exists orders_idempotency_key_unique
+  on public.orders (idempotency_key)
+  where idempotency_key is not null;
 
 create or replace function public.create_order_with_stock(
+  p_idempotency_key uuid,
   p_customer_name text,
   p_phone text,
   p_delivery_method text,
@@ -40,7 +47,13 @@ declare
   v_unique_count integer;
   v_payment_label text;
   v_order_notes text;
+  v_existing_order record;
+  v_existing_subtotal numeric;
 begin
+  if p_idempotency_key is null then
+    raise exception 'IDEMPOTENCY_KEY_REQUIRED';
+  end if;
+
   if p_customer_name is null or length(btrim(p_customer_name)) not between 2 and 120 then
     raise exception 'INVALID_CUSTOMER_NAME';
   end if;
@@ -66,6 +79,36 @@ begin
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 20 then
     raise exception 'INVALID_ITEMS';
+  end if;
+
+  -- Requests sharing a key serialize here. A retry returns the first order
+  -- without reserving stock again, even when the first HTTP response was lost.
+  perform pg_advisory_xact_lock(hashtextextended(p_idempotency_key::text, 0));
+
+  select id, items, total, status, payment_method, stock_reserved
+    into v_existing_order
+  from public.orders
+  where idempotency_key = p_idempotency_key
+  for update;
+
+  if found then
+    select coalesce(sum(
+      (item->>'unit_price')::numeric * (item->>'quantity')::integer
+    ), 0)
+      into v_existing_subtotal
+    from jsonb_array_elements(coalesce(v_existing_order.items, '[]'::jsonb)) as e(item);
+
+    return jsonb_build_object(
+      'order_id', v_existing_order.id,
+      'items', v_existing_order.items,
+      'subtotal', v_existing_subtotal,
+      'discount', v_existing_subtotal - v_existing_order.total,
+      'total', v_existing_order.total,
+      'payment_method', v_existing_order.payment_method,
+      'status', v_existing_order.status,
+      'stock_reserved', v_existing_order.stock_reserved,
+      'replayed', true
+    );
   end if;
 
   select count(*), count(distinct value->>'product_id')
@@ -141,12 +184,12 @@ begin
 
   insert into public.orders (
     customer_name, phone, delivery_method, address, notes,
-    items, total, status, stock_reserved
+    items, total, status, stock_reserved, idempotency_key, payment_method
   )
   values (
     btrim(p_customer_name), btrim(p_phone), p_delivery_method,
     nullif(btrim(coalesce(p_address, '')), ''), v_order_notes,
-    v_verified_items, v_total, 'pending', true
+    v_verified_items, v_total, 'pending', true, p_idempotency_key, p_payment_method
   )
   returning id into v_order_id;
 
@@ -157,14 +200,16 @@ begin
     'discount', v_discount,
     'total', v_total,
     'payment_method', v_payment_label,
-    'stock_reserved', true
+    'stock_reserved', true,
+    'status', 'pending',
+    'replayed', false
   );
 end;
 $$;
 
 -- The Edge Function uses the server-side secret role to call this function.
 -- No browser role can execute this privileged stock/order transaction.
-revoke all on function public.create_order_with_stock(text, text, text, text, text, text, jsonb)
+revoke all on function public.create_order_with_stock(uuid, text, text, text, text, text, text, jsonb)
   from public, anon, authenticated;
 grant execute on function public.create_order_with_stock(text, text, text, text, text, text, jsonb)
   to service_role;
