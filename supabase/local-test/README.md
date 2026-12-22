@@ -37,7 +37,13 @@ https://supabase.com/docs/guides/local-development
    supabase test db supabase/local-test/tests/checkout_idempotency.test.sql
    ```
 
-5. Al terminar, detené los servicios:
+5. Ejecutá la prueba de dos solicitudes simultáneas con la misma clave:
+
+   ```bash
+   bash supabase/local-test/concurrency-smoke.sh
+   ```
+
+6. Al terminar, detené los servicios:
 
    ```bash
    supabase stop
@@ -64,5 +70,5 @@ Postgres local: 127.0.0.1:54322
 - El baseline es deliberadamente mínimo y contiene datos ficticios. No importa inventario, usuarios ni pedidos reales.
 - El borrador SQL no se convierte en una migración de producción por este procedimiento.
 - No ejecutes estos comandos con una URL remota ni agregues `--remote`, `--linked` o credenciales de producción.
-- La suite es secuencial. La prueba de dos solicitudes concurrentes por la última unidad queda como prueba de integración separada antes de habilitar el checkout real.
+- La suite pgTAP es secuencial; el script adicional lanza dos conexiones en paralelo con la misma clave y comprueba que se cree un solo pedido y se reserve una sola unidad. Sigue siendo necesario probar dos claves distintas compitiendo por la última unidad antes de habilitar el checkout real.
 - Este entorno no configura Turnstile ni despliega Edge Functions. La integración del navegador sigue desactivada hasta completar esa etapa.
