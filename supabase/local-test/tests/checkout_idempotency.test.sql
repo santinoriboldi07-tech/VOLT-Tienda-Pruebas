@@ -80,7 +80,7 @@ select lives_ok(
       );
       perform public.confirm_order(%L::uuid);
     end
-    $do$sql$,
+    $do$$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000001'::uuid)
   ),
@@ -111,7 +111,7 @@ select lives_ok(
       );
       perform public.cancel_order(%L::uuid);
     end
-    $do$sql$,
+    $do$$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000001'::uuid)
   ),
@@ -135,7 +135,7 @@ select throws_ok(
       );
       perform public.cancel_order(%L::uuid);
     end
-    $do$sql$,
+    $do$$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000001'::uuid)
   ),
@@ -171,7 +171,7 @@ select lives_ok(
       (select id from public.orders where customer_name = 'Cliente legado')
     );
   end
-  $do$sql$,
+  $do$$sql$,
   'confirmar un pedido legado descuenta stock en ese momento'
 );
 
@@ -193,7 +193,7 @@ select lives_ok(
       (select id from public.orders where customer_name = 'Cliente legado')
     );
   end
-  $do$sql$,
+  $do$$sql$,
   'cancelar un pedido legado confirmado devuelve stock'
 );
 
@@ -229,7 +229,7 @@ select throws_ok(
       );
       perform public.confirm_order(%L::uuid);
     end
-    $do$sql$,
+    $do$$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000002'::uuid)
   ),
@@ -256,7 +256,7 @@ select lives_ok(
       );
       perform public.cancel_order(%L::uuid);
     end
-    $do$sql$,
+    $do$$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000002'::uuid)
   ),
