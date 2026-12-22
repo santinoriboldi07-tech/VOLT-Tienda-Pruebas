@@ -37,7 +37,7 @@ https://supabase.com/docs/guides/local-development
    supabase test db supabase/local-test/tests/checkout_idempotency.test.sql
    ```
 
-5. Ejecutá la prueba de dos solicitudes simultáneas con la misma clave:
+5. Ejecutá las pruebas de concurrencia (reintento con la misma clave y dos compradores distintos por la última unidad):
 
    ```bash
    bash supabase/local-test/concurrency-smoke.sh
@@ -55,7 +55,7 @@ Postgres local: 127.0.0.1:54322
 
 ## Automatización en GitHub
 
-El workflow `.github/workflows/supabase-local-tests.yml` levanta un Supabase efímero en un runner de GitHub, aplica el baseline y el borrador únicamente a esa base temporal, ejecuta pgTAP y prueba dos solicitudes simultáneas con la misma clave. Se ejecuta al cambiar archivos de `supabase/`, en pull requests y manualmente desde Actions.
+El workflow `.github/workflows/supabase-local-tests.yml` levanta un Supabase efímero en un runner de GitHub, aplica el baseline y el borrador únicamente a esa base temporal, ejecuta pgTAP y prueba dos escenarios simultáneos: reintentos con la misma clave y compradores con claves distintas compitiendo por la última unidad. Se ejecuta al cambiar archivos de `supabase/`, en pull requests y manualmente desde Actions.
 
 El repositorio de pruebas es público y usa un runner Linux estándar; GitHub indica que esos runners son gratuitos para repositorios públicos. No se conecta al proyecto Supabase alojado ni requiere secretos. Si GitHub Actions está deshabilitado en la configuración del repositorio, habrá que habilitarlo para ver los resultados.
 
@@ -76,5 +76,5 @@ El repositorio de pruebas es público y usa un runner Linux estándar; GitHub in
 - El baseline es deliberadamente mínimo y contiene datos ficticios. No importa inventario, usuarios ni pedidos reales.
 - El borrador SQL no se convierte en una migración de producción por este procedimiento.
 - No ejecutes estos comandos con una URL remota ni agregues `--remote`, `--linked` o credenciales de producción.
-- La suite pgTAP es secuencial; el script adicional lanza dos conexiones en paralelo con la misma clave y comprueba que se cree un solo pedido y se reserve una sola unidad. Sigue siendo necesario probar dos claves distintas compitiendo por la última unidad antes de habilitar el checkout real.
+- La suite pgTAP es secuencial; el script adicional prueba dos conexiones en paralelo con la misma clave y, luego, dos compradores con claves diferentes que compiten por una sola unidad. Debe crearse un solo pedido y el otro intento debe rechazarse por stock insuficiente.
 - Este entorno no configura Turnstile ni despliega Edge Functions. La integración del navegador sigue desactivada hasta completar esa etapa.
