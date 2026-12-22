@@ -141,6 +141,14 @@ jobs:
           if 'aria-label="${favorites.includes(String(p.id))?"Quitar de favoritos":"Guardar en favoritos"}"' not in scripts[0]:
               raise SystemExit("Favorite buttons must announce whether they add or remove a favorite")
 
+          # Product color swatches must expose their selected state to assistive technology.
+          if 'aria-pressed="${selectedColors[p.id]===c}"' not in scripts[0]:
+              raise SystemExit("Catalog color swatches must expose their selected state")
+          if 'aria-pressed="${selectedColors[id]===c}"' not in scripts[0]:
+              raise SystemExit("Product detail color swatches must expose their selected state")
+          if 'aria-label="Seleccionar color ${esc(c)}"' not in scripts[0]:
+              raise SystemExit("Color swatches must have descriptive accessible labels")
+
           # Cart drawer and product detail dialog accessibility and keyboard support.
           for required in (
               'role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"',
