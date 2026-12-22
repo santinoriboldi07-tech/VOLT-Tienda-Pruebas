@@ -153,7 +153,7 @@ jobs:
               "detailBackdrop.setAttribute('aria-hidden','false')",
               "detailBackdrop.setAttribute('aria-hidden','true')",
               "detailPreviousFocus.focus()",
-              "detailBackdrop.querySelector('.detail-close').focus()",
+              "if(closeButton)closeButton.focus()",
               "function trapDialogFocus(event,dialog)",
               "dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])')",
               "trapDialogFocus(event,detail)",
