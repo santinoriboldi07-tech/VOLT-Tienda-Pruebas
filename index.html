@@ -671,13 +671,18 @@ footer{padding:28px 0;font-size:11px}
 .brand b{
   display:inline-block;
   color:var(--blue);
-  text-shadow:0 0 9px #48c5ff30;
-  animation:none!important;
-  transition:text-shadow .25s ease,filter .25s ease;
+  text-shadow:0 0 8px #48c5ff30;
+  transform-origin:50% 60%;
+  animation:voltMenuMark 3.2s ease-in-out infinite;
+  transition:color .25s ease,text-shadow .25s ease;
 }
 .brand:hover b{
-  filter:brightness(1.12);
-  text-shadow:0 0 12px #48c5ff66;
+  color:#48c5ff;
+  text-shadow:0 0 10px #48c5ff66,0 0 20px #168bd844;
+}
+@keyframes voltMenuMark{
+  0%,100%{transform:translateY(0) scale(1);text-shadow:0 0 6px #48c5ff22;filter:brightness(1)}
+  50%{transform:translateY(-1px) scale(1.045);text-shadow:0 0 10px #48c5ff77,0 0 19px #168bd844;filter:brightness(1.13)}
 }
 .volt-intro-logo b{
   display:inline-block;
