@@ -82,6 +82,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "No se pudo validar la verificación antispam. Intentá de nuevo." }, 400, origin);
     }
 
+    const idempotencyKey = cleanText(body?.idempotency_key, 64).toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(idempotencyKey)) {
+      return json({ error: "No se pudo identificar este intento de compra. Actualizá el checkout e intentá nuevamente." }, 400, origin);
+    }
+
     const customerName = cleanText(body?.customer_name, 120);
     const phone = cleanText(body?.phone, 40);
     const delivery = cleanText(body?.delivery_method, 80);
@@ -137,6 +142,7 @@ Deno.serve(async (req: Request) => {
     // The database RPC locks product rows, checks stock, reserves units and
     // inserts the pending order in one transaction.
     const { data: result, error: orderError } = await admin.rpc("create_order_with_stock", {
+      p_idempotency_key: idempotencyKey,
       p_customer_name: customerName,
       p_phone: phone,
       p_delivery_method: delivery,
@@ -160,6 +166,7 @@ Deno.serve(async (req: Request) => {
 
     return json({
       ok: true,
+      replayed: result.replayed === true,
       order_id: result.order_id,
       items: result.items,
       subtotal: result.subtotal,
@@ -168,7 +175,7 @@ Deno.serve(async (req: Request) => {
       payment_method: result.payment_method,
       status: "pending",
       stock_reserved: true,
-    }, 201, origin);
+    }, result.replayed === true ? 200 : 201, origin);
   } catch (error) {
     console.error("Error inesperado en create-order:", error);
     return json({ error: "Ocurrió un error al procesar el pedido." }, 400, origin);
