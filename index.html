@@ -522,7 +522,7 @@ async function checkout(){
  if(!settings.wa){alert('Primero configurá el WhatsApp de la tienda desde Administrar → Configuración.');return}
  const customer_name=prompt('¿Cuál es tu nombre completo?');if(customer_name===null)return;if(!customer_name.trim()){alert('Ingresá tu nombre.');return}
  const phone=prompt('¿Cuál es tu número de teléfono?');if(phone===null)return;if(!phone.trim()){alert('Ingresá tu teléfono.');return}
- const delivery_method=prompt('¿Cómo querés recibir tu pedido? Escribí una opción:\\n1. Retiro coordinado\\n2. Envío local gratis (La Emilia)\\n3. Envío a todo el país (costo a coordinar)','1');if(delivery_method===null)return;
+ const delivery_method=prompt('¿Cómo querés recibir tu pedido? Escribí una opción:\n1. Retiro coordinado\n2. Envío local gratis (La Emilia)\n3. Envío a todo el país (costo a coordinar)','1');if(delivery_method===null)return;
  const choice=delivery_method.trim().toLowerCase();
  let method='';
  if(['1','retiro','retiro coordinado'].includes(choice))method='retiro';
