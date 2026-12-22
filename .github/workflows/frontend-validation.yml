@@ -72,7 +72,7 @@ jobs:
 
           # Each mutating entry point must begin with a read-only guard.
           for name in ("confirmOrder", "cancelOrder", "saveProduct", "adjustStock", "deleteProduct"):
-              pattern = rf"(?:async\\s+)?function\\s+{name}\\s*\\([^)]*\\)\\s*\\{{\\s*if\\(TEST_MODE_READ_ONLY\\)\\{{blockTestWrite\\(\\);return\\}}"
+              pattern = r"(?:async\\s+)?function\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{\\s*if\\(TEST_MODE_READ_ONLY\\)\\{blockTestWrite\\(\\);return\\}"
               if not re.search(pattern, scripts[0]):
                   raise SystemExit(f"{name} is missing its first-line read-only guard")
 
@@ -94,7 +94,7 @@ jobs:
 
           for method, name in (("resetPasswordForEmail", "sendRecoveryEmail"), ("updateUser", "saveNewPassword")):
               if f".auth.{method}" in scripts[0]:
-                  pattern = rf"(?:async\\s+)?function\\s+{name}\\s*\\([^)]*\\)\\s*\\{{\\s*if\\(TEST_MODE_READ_ONLY\\)"
+                  pattern = r"(?:async\\s+)?function\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{\\s*if\\(TEST_MODE_READ_ONLY\\)"
                   if not re.search(pattern, scripts[0]):
                       raise SystemExit(f"Shared Supabase Auth mutation {method} is not blocked in test mode")
 
