@@ -1,0 +1,59 @@
+name: VOLT local Supabase checkout tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-local-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-local-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: volt-local-supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checkout-tests:
+    name: Isolated database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out test repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.2.0
+
+      - name: Start isolated local Supabase
+        run: supabase start
+
+      - name: Create local-only test schema
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            -v ON_ERROR_STOP=1 \
+            -f supabase/local-test/00-baseline.sql
+
+      - name: Apply checkout draft to local database only
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            -v ON_ERROR_STOP=1 \
+            -f supabase/security-review/2026-12-22-atomic-stock-reservation-draft.sql
+
+      - name: Run pgTAP checkout suite
+        run: supabase test db supabase/local-test/tests/checkout_idempotency.test.sql
+
+      - name: Run concurrent idempotency smoke test
+        run: bash supabase/local-test/concurrency-smoke.sh
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
