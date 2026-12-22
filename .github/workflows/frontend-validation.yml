@@ -137,7 +137,7 @@ jobs:
               if required not in scripts[0]:
                   raise SystemExit(f"Missing cart stale-item protection: {required}")
 
-          # Cart drawer accessibility and keyboard support.
+          # Cart drawer and product detail dialog accessibility and keyboard support.
           for required in (
               'role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"',
               'aria-live="polite"',
@@ -146,6 +146,17 @@ jobs:
           ):
               if required not in html and required not in scripts[0]:
                   raise SystemExit(f"Missing accessible cart behavior: {required}")
+
+          for required in (
+              'id="detailBackdrop" aria-hidden="true"',
+              'role="dialog" aria-modal="true" aria-labelledby="detailName" tabindex="-1"',
+              "detailBackdrop.setAttribute('aria-hidden','false')",
+              "detailBackdrop.setAttribute('aria-hidden','true')",
+              "detailPreviousFocus.focus()",
+              "detailBackdrop.querySelector('.detail-close').focus()",
+          ):
+              if required not in html and required not in scripts[0]:
+                  raise SystemExit(f"Missing accessible product detail behavior: {required}")
 
           print("Static storefront safety checks passed.")
           PY
