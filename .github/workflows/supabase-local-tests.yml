@@ -10,6 +10,7 @@ on:
     paths:
       - "supabase/**"
       - ".github/workflows/supabase-local-tests.yml"
+  # Manual reruns are available from the Actions tab; all steps target an ephemeral local database.
   workflow_dispatch:
 
 permissions:
