@@ -362,6 +362,7 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 <div class="volt-ai-notebook-grid">
 <div class="field"><label for="voltAINoteProduct">Producto</label><input id="voltAINoteProduct" placeholder="Ej. Organizador plegable"></div>
 <div class="field"><label for="voltAINoteSupplier">Proveedor / tienda</label><input id="voltAINoteSupplier" placeholder="Nombre del proveedor"></div>
+<div class="field"><label for="voltAINoteCategory">Categoría</label><select id="voltAINoteCategory"><option>Hogar y organización</option><option>Mascotas</option><option>Deportes y fitness</option><option>Automotor</option><option>Belleza y cuidado personal</option><option>Moda y accesorios</option><option>Tecnología</option><option>Otros</option></select></div>
 <div class="field"><label for="voltAINotePrice">Precio del producto (ARS)</label><input id="voltAINotePrice" type="number" min="0" placeholder="Ej. 8500"></div>
 <div class="field"><label for="voltAINoteShipping">Envío estimado (ARS)</label><input id="voltAINoteShipping" type="number" min="0" placeholder="Ej. 2500"></div>
 <div class="field"><label for="voltAINoteMOQ">Compra mínima (ARS)</label><input id="voltAINoteMOQ" type="number" min="0" placeholder="Si corresponde"></div>
@@ -559,12 +560,12 @@ function getVOLTResearchNotes(){try{const v=JSON.parse(localStorage.getItem(VOLT
 function saveVOLTResearchNotes(items){try{localStorage.setItem(VOLT_RESEARCH_NOTES_KEY,JSON.stringify(items));return true}catch(e){alert('No se pudieron guardar los hallazgos en este navegador.');return false}}
 function saveVOLTResearchNote(){
  const value=id=>(document.getElementById(id)?.value||'').trim();
- const product=value('voltAINoteProduct'),supplier=value('voltAINoteSupplier'),rawUrl=value('voltAINoteUrl');
+ const product=value('voltAINoteProduct'),supplier=value('voltAINoteSupplier'),category=value('voltAINoteCategory')||'Otros',rawUrl=value('voltAINoteUrl');
  const price=Number(value('voltAINotePrice')||0),shipping=Number(value('voltAINoteShipping')||0),minimum=Number(value('voltAINoteMOQ')||0);
  if(!product||!supplier){alert('Completá al menos el producto y el proveedor.');return}
  let url='';
  if(rawUrl){try{const parsed=new URL(rawUrl);if(!['http:','https:'].includes(parsed.protocol))throw new Error();url=parsed.href}catch(e){alert('Ingresá un enlace válido que comience con https:// o http://.');return}}
- const note={id:Date.now(),product,supplier,price,shipping,minimum,url,details:value('voltAINoteDetails'),createdAt:new Date().toISOString()};
+ const note={id:Date.now(),product,supplier,category,price,shipping,minimum,url,details:value('voltAINoteDetails'),createdAt:new Date().toISOString()};
  const notes=getVOLTResearchNotes();notes.unshift(note);
  if(!saveVOLTResearchNotes(notes.slice(0,100)))return;
  ['voltAINoteProduct','voltAINoteSupplier','voltAINotePrice','voltAINoteShipping','voltAINoteMOQ','voltAINoteUrl','voltAINoteDetails'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
@@ -574,22 +575,24 @@ function renderVOLTResearchNotes(){
  const el=document.getElementById('voltAIResearchNotes');if(!el)return;
  const notes=getVOLTResearchNotes();
  if(!notes.length){el.textContent='Todavía no guardaste hallazgos.';return}
- el.innerHTML=notes.map(n=>'<article class="volt-ai-note"><div class="volt-ai-note-top"><div><b>'+esc(n.product)+'</b><small>'+esc(n.supplier)+' · '+new Date(n.createdAt).toLocaleDateString('es-AR')+'</small></div><b>'+(Number(n.price)>0?money(n.price):'Precio pendiente')+'</b></div><small>Envío: '+(Number(n.shipping)>0?money(n.shipping):'Sin dato')+' · Compra mínima: '+(Number(n.minimum)>0?money(n.minimum):'No informada')+'</small>'+(n.details?'<small>'+esc(n.details)+'</small>':'')+(n.url?'<a href="'+esc(n.url)+'" target="_blank" rel="noopener">Abrir fuente ↗</a>':'')+'<div class="volt-ai-note-actions"><button class="outline small" onclick="useVOLTResearchNote('+Number(n.id)+')">Pasar al evaluador</button><button class="outline small" onclick="deleteVOLTResearchNote('+Number(n.id)+')">Eliminar</button></div></article>').join('');
+ el.innerHTML=notes.map(n=>'<article class="volt-ai-note"><div class="volt-ai-note-top"><div><b>'+esc(n.product)+'</b><small>'+esc(n.supplier)+' · '+esc(n.category||'Sin categoría')+' · '+new Date(n.createdAt).toLocaleDateString('es-AR')+'</small></div><b>'+(Number(n.price)>0?money(n.price):'Precio pendiente')+'</b></div><small>Envío: '+(Number(n.shipping)>0?money(n.shipping):'Sin dato')+' · Compra mínima: '+(Number(n.minimum)>0?money(n.minimum):'No informada')+'</small>'+(n.details?'<small>'+esc(n.details)+'</small>':'')+(n.url?'<a href="'+esc(n.url)+'" target="_blank" rel="noopener">Abrir fuente ↗</a>':'')+'<div class="volt-ai-note-actions"><button class="outline small" onclick="useVOLTResearchNote('+Number(n.id)+')">Pasar al evaluador</button><button class="outline small" onclick="deleteVOLTResearchNote('+Number(n.id)+')">Eliminar</button></div></article>').join('');
 }
+let activeVOLTResearchSource=null;
 function useVOLTResearchNote(id){
  const n=getVOLTResearchNotes().find(x=>x.id===id);if(!n)return;
+ activeVOLTResearchSource={noteId:n.id,supplier:n.supplier||'',url:n.url||'',category:n.category||'Otros'};
  const fields={voltAICandidateName:n.product,voltAICost:n.price,voltAIShipping:n.shipping};
  Object.entries(fields).forEach(([key,val])=>{const el=document.getElementById(key);if(el)el.value=val||''});
- const cat=document.getElementById('voltAICandidateCategory');if(cat){const match=[...cat.options].find(o=>o.text.toLowerCase().includes('hogar'));if(match&&/hogar|organizador/i.test(n.product))cat.value=match.value}
+ const cat=document.getElementById('voltAICandidateCategory');if(cat&&n.category){const match=[...cat.options].find(o=>o.text.trim()===n.category.trim());if(match)cat.value=match.value}
  document.getElementById('voltAICandidateResult').textContent='Datos básicos cargados desde la bitácora. Completá el precio de venta y los demás costos antes de evaluar.';
  document.getElementById('voltAICandidateName')?.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function deleteVOLTResearchNote(id){if(!confirm('¿Eliminar este hallazgo de la bitácora?'))return;saveVOLTResearchNotes(getVOLTResearchNotes().filter(n=>n.id!==id));renderVOLTResearchNotes()}
 function exportVOLTResearchNotes(){
  const notes=getVOLTResearchNotes();if(!notes.length){alert('Todavía no hay hallazgos para exportar.');return}
- const columns=['Producto','Proveedor','Precio ARS','Envio ARS','Compra minima ARS','Enlace','Observaciones','Fecha'];
+ const columns=['Producto','Proveedor','Categoría','Precio ARS','Envio ARS','Compra minima ARS','Enlace','Observaciones','Fecha'];
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=notes.map(n=>[n.product,n.supplier,n.price,n.shipping,n.minimum,n.url,n.details,n.createdAt].map(quote).join(';'));
+ const rows=notes.map(n=>[n.product,n.supplier,n.category||'',n.price,n.shipping,n.minimum,n.url,n.details,n.createdAt].map(quote).join(';'));
  const csv='\uFEFF'+[columns.map(quote).join(';'),...rows].join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='volt-store-investigacion.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
@@ -620,7 +623,9 @@ function evaluateVOLTCandidate(){
  const demandPoints=demand*10,competitionPoints=(6-competition)*6,marginPoints=Math.max(0,Math.min(40,margin*0.8));
  const score=Math.round(Math.max(0,Math.min(100,demandPoints+competitionPoints+marginPoints)));
  const verdict=profit<=0?'No conviene con estos números: la ganancia estimada es nula o negativa.':margin<15?'Margen ajustado: negociá costos o probá otro precio.':score>=75?'Oportunidad prometedora para validar con una prueba pequeña.':score>=55?'Oportunidad intermedia: investigá mejor demanda y competencia.':'Oportunidad débil por ahora: compará otras alternativas.';
- const candidate={id:Date.now(),name,category,cost,price,shipping,fees,demand,competition,profit,margin,score,verdict,createdAt:new Date().toISOString()};
+ const source=activeVOLTResearchSource;
+ const candidate={id:Date.now(),name,category,cost,price,shipping,fees,demand,competition,profit,margin,score,verdict,supplier:source?.supplier||'',sourceUrl:source?.url||'',researchNoteId:source?.noteId||null,createdAt:new Date().toISOString()};
+ activeVOLTResearchSource=null;
  const items=getVOLTCandidates();items.unshift(candidate);if(saveVOLTCandidates(items.slice(0,50)))renderVOLTCandidates();
  out.innerHTML='<p><b>Ganancia estimada por unidad:</b> '+money(profit)+'</p><p><b>Margen estimado:</b> '+margin.toFixed(1).replace('.',',')+'%</p><p><b>Puntaje orientativo:</b> '+score+'/100</p><p>'+esc(verdict)+'</p><small>Estimación basada en los datos ingresados; no verifica demanda real, impuestos ni costos no declarados.</small>';
 }
@@ -628,10 +633,10 @@ function renderVOLTCandidates(){
  const el=document.getElementById('voltAICandidateList');if(!el)return;
  const items=getVOLTCandidates();
  if(!items.length){el.textContent='Todavía no guardaste oportunidades en este navegador.';return}
- el.innerHTML=items.map(c=>'<article class="volt-ai-candidate"><div class="volt-ai-candidate-top"><div><b>'+esc(c.name)+'</b><small>'+esc(c.category)+' · Puntaje orientativo '+Number(c.score)+'/100</small></div><b>'+money(c.profit)+'/u.</b></div><small>Margen '+Number(c.margin).toFixed(1).replace('.',',')+'% · Demanda '+c.demand+'/5 · Competencia '+c.competition+'/5</small><small>'+esc(c.verdict)+'</small><div class="volt-ai-candidate-actions"><button class="outline small" onclick="removeVOLTCandidate('+Number(c.id)+')">Eliminar</button></div></article>').join('');
+ el.innerHTML=items.map(c=>'<article class="volt-ai-candidate"><div class="volt-ai-candidate-top"><div><b>'+esc(c.name)+'</b><small>'+esc(c.category)+' · Puntaje orientativo '+Number(c.score)+'/100</small></div><b>'+money(c.profit)+'/u.</b></div><small>Margen '+Number(c.margin).toFixed(1).replace('.',',')+'% · Demanda '+c.demand+'/5 · Competencia '+c.competition+'/5</small><small>'+esc(c.verdict)+'</small>'+(c.supplier?'<small>Proveedor investigado: '+esc(c.supplier)+'</small>':'')+(c.sourceUrl?'<a href="'+esc(c.sourceUrl)+'" target="_blank" rel="noopener">Consultar fuente original ↗</a>':'')+'<div class="volt-ai-candidate-actions"><button class="outline small" onclick="removeVOLTCandidate('+Number(c.id)+')">Eliminar</button></div></article>').join('');
 }
 function removeVOLTCandidate(id){saveVOLTCandidates(getVOLTCandidates().filter(c=>c.id!==id));renderVOLTCandidates()}
-function clearVOLTCandidateForm(){['voltAICandidateName','voltAICost','voltAISalePrice','voltAIShipping','voltAIFees'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const out=document.getElementById('voltAICandidateResult');if(out)out.textContent='Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.'}
+function clearVOLTCandidateForm(){activeVOLTResearchSource=null;['voltAICandidateName','voltAICost','voltAISalePrice','voltAIShipping','voltAIFees'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const out=document.getElementById('voltAICandidateResult');if(out)out.textContent='Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.'}
 function renderAdmin(){adminProducts.innerHTML=products.map(p=>`<div class="admin-product"><div><b>${esc(p.name)}</b><small>${esc(p.cat)} · ${p.price?money(p.price):'Precio pendiente'} · ${p.stock} unidades</small></div><span class="${p.stock<=3?'stock low':'stock'}">${p.stock===0?'AGOTADO':p.stock<=3?'STOCK BAJO':'DISPONIBLE'}</span><div class="actions-mini"><button class="outline small" onclick="editProduct(${p.id})">Editar</button> <button class="outline small" onclick="adjustStock(${p.id},-1)">−1</button> <button class="outline small" onclick="adjustStock(${p.id},1)">+1</button> <button class="outline small" onclick="deleteProduct(${p.id})">Eliminar</button></div></div>`).join('');const low=products.filter(p=>p.stock<=3).length;stockSummary.textContent=`${products.length} productos · ${low} con stock bajo o agotado`}
 let salesHistoryOrders=[];
 function renderSalesHistory(){
