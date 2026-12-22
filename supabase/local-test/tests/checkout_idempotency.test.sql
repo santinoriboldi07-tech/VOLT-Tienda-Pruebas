@@ -1,5 +1,3 @@
-begin;
-
 select plan(25);
 
 insert into public.products (id, brand, name, price, stock)
@@ -252,4 +250,3 @@ select is(
 
 select * from finish();
 
-rollback;
