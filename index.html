@@ -452,7 +452,7 @@ const initial=[
 {id:107,brand:'JBL',cat:'Parlantes',name:'JBL Go 4',image:'https://www.jbl.com.mx/dw/image/v2/BFND_PRD/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw4b7e6f14/JBL_GO_4_3_4_LEFT_BLUE_48173_x1.png?sh=1605&sw=1605',desc:'Parlante Bluetooth portátil compacto con sonido JBL Pro, protección IP67 y hasta 7 horas de reproducción.',price:0,stock:0,icon:'🔊',colors:['Negro','Gris','Azul','Rojo'],details:'JBL Go 4: Bluetooth, sonido JBL Pro, protección IP67 contra polvo y agua, correa integrada y hasta 7 horas de reproducción; Playtime Boost puede extender el uso hasta 2 horas adicionales. La duración real depende del volumen y uso. Consultá colores y disponibilidad.'}
 ];
 const CART_KEY='volt_cart_v1';
-let products=loadProducts(),filter='Todos',searchTerm='',cart=loadCart(),selectedColors={},editing=null,logged=false,settings=JSON.parse(localStorage.getItem(SET)||'{"wa":""}');
+const FAVORITES_KEY='volt_favorites_v1';let favorites=loadFavorites(),favoritesOnly=false,sortMode='featured';let products=loadProducts(),filter='Todos',searchTerm='',cart=loadCart(),selectedColors={},editing=null,logged=false,settings=JSON.parse(localStorage.getItem(SET)||'{"wa":""}');
 
 const THEME_KEY='volt_theme_v1';
 function applyTheme(theme){document.documentElement.setAttribute('data-theme',theme);const b=document.getElementById('themeToggle');if(b)b.textContent=theme==='dark'?'☀️ Tema claro':'🌙 Tema oscuro';}
@@ -463,6 +463,12 @@ function loadProducts(){try{const saved=JSON.parse(localStorage.getItem(KEY));if
 function persist(){localStorage.setItem(KEY,JSON.stringify(products))}
 function loadCart(){try{const saved=JSON.parse(localStorage.getItem(CART_KEY)||'{}');if(!saved||typeof saved!=='object'||Array.isArray(saved))return {};const restored={};for(const [key,item] of Object.entries(saved)){if(!item||!Number.isInteger(Number(item.qty))||Number(item.qty)<=0)continue;const product=products.find(p=>String(p.id)===String(item.id));if(!product)continue;restored[key]={id:product.id,qty:Number(item.qty),color:String(item.color||'')}}return restored}catch(e){return {}}}
 function persistCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(cart));return true}catch(e){console.warn('No se pudo guardar el carrito en este navegador.',e);return false}}
+function loadFavorites(){try{const a=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');return Array.isArray(a)?a.map(String):[]}catch(e){return []}}
+function saveFavorites(){try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites))}catch(e){console.warn('No se pudieron guardar los favoritos.',e)}}
+function toggleFavorite(id){const k=String(id);favorites=favorites.includes(k)?favorites.filter(x=>x!==k):[...favorites,k];saveFavorites();render()}
+function toggleFavoritesFilter(){favoritesOnly=!favoritesOnly;render()}
+function setSort(v){sortMode=v;render()}
+function clearCatalogFilters(){filter='Todos';searchTerm='';favoritesOnly=false;sortMode='featured';const i=document.getElementById('productSearch');if(i)i.value='';render()}
 function money(n){return '$'+Number(n||0).toLocaleString('es-AR')}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandFilters=['Apple','Samsung','Xiaomi','JBL'];
 function getCatalogFilters(){const productCategories=[...new Set(products.map(p=>String(p.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));return ['Todos',...brandFilters,...productCategories.filter(c=>!brandFilters.some(b=>b.toLocaleLowerCase('es')===c.toLocaleLowerCase('es')))];}
