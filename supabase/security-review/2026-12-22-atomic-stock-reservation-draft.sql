@@ -292,7 +292,7 @@ grant execute on function public.cancel_order(uuid) to authenticated;
 commit;
 
 -- Deployment checklist:
--- 1) Verify the admin authorization predicate for confirm_order/cancel_order.
+-- 1) Assign app_metadata.role = 'store_admin' only to the verified owner; test an ordinary user is rejected.
 -- 2) Apply this SQL only to a dedicated test database after backup.
 -- 3) Deploy the create-order Edge Function with TURNSTILE_SECRET_KEY configured.
 -- 4) Connect the test checkout to functions.invoke and send captcha_token.
