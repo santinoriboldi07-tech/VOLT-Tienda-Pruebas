@@ -41,11 +41,24 @@ La columna `orders.stock_reserved` permite distinguir los pedidos nuevos de los 
 
 1. Configurar una clave y un widget Turnstile gratuitos; el checkout del frontend todavía no envía el token.
 2. Añadir rate limiting complementario.
-3. Resolver autorización estricta de administrador para `confirm_order` y `cancel_order`. El control actual `auth.uid() IS NOT NULL` solo demuestra que hay sesión, no que sea el administrador de la tienda.
-4. Revisar y aplicar el borrador SQL en una base de pruebas aislada. No ejecutarlo en el proyecto compartido.
+3. Asignar de forma segura `app_metadata.role = store_admin` únicamente a la cuenta propietaria verificada. El borrador SQL ahora exige ese claim para `confirm_order` y `cancel_order`; no se debe usar `user_metadata`, porque el usuario puede modificarlo.
+4. Verificar que la cuenta administradora tenga el claim correcto en `app_metadata` y que una cuenta común sea rechazada. Después, revisar y aplicar el borrador SQL solo en una base de pruebas aislada; no ejecutarlo en el proyecto compartido.
 5. Conectar el checkout de pruebas a `functions.invoke("create-order", ...)` y enviar `payment_method` y `captcha_token`.
 6. Probar concurrencia: dos pedidos simultáneos por la última unidad; solo uno debe poder reservarla.
 7. Probar cancelaciones, confirmaciones, pedidos antiguos y fallos de red.
 8. Desplegar solo después de autorización expresa del usuario.
 
 CORS no es autenticación; Turnstile y rate limiting tampoco reemplazan la validación transaccional de stock.
+
+
+## Autorización administrativa propuesta
+
+El borrador SQL ya no considera suficiente que exista una sesión. Las funciones `confirm_order` y `cancel_order` exigen el claim firmado `app_metadata.role = store_admin`.
+
+Ese dato debe asignarse solo desde un entorno confiable, nunca desde el navegador ni desde `user_metadata`. Después de asignarlo, el administrador debe renovar su sesión/token para recibir el claim actualizado.
+
+Antes de desplegar:
+- Confirmar que el usuario propietario correcto es el único con ese rol.
+- Probar con una cuenta administradora y con otra cuenta autenticada sin rol.
+- Comprobar que `anon` no pueda ejecutar las RPC.
+- No ejecutar el borrador en el proyecto Supabase compartido.
