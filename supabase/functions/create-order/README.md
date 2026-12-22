@@ -1,33 +1,37 @@
 # VOLT STORE — checkout seguro (borrador de pruebas)
 
-Esta Edge Function reemplaza la inserción directa de pedidos desde el navegador.
+Esta Edge Function está diseñada para reemplazar la inserción directa de pedidos desde el navegador.
 
 ## Estado
 
-**Código preparado; todavía NO desplegado ni conectado al checkout.** No modificar el Supabase compartido ni la tienda principal hasta tener autorización explícita y completar la revisión de seguridad.
+**Código preparado; todavía NO desplegado ni conectado al checkout.** El proyecto Supabase no tiene esta Edge Function desplegada. No se modificó la tienda principal ni se activó este endpoint.
 
-## Variables requeridas en Supabase
+## Secretos requeridos en Supabase
 
-- `SUPABASE_URL` (normalmente provista por el entorno Edge Functions).
-- `SUPABASE_SERVICE_ROLE_KEY` (secreto del proyecto; nunca incluirlo en el frontend ni en Git).
-- `ALLOWED_ORIGIN` = `https://santinoriboldi07-tech.github.io` para la página de pruebas.
+- `SUPABASE_URL` (provista por el entorno Edge Functions).
+- `SUPABASE_SECRET_KEYS` con una clave `default`, o `SUPABASE_SERVICE_ROLE_KEY` heredada. El secreto nunca debe incluirse en el frontend ni en Git.
+- `TURNSTILE_SECRET_KEY` para validar CAPTCHA del lado servidor.
 
-## Comportamiento
+No se requiere configurar un secreto en el HTML. La función incluye el origen GitHub Pages de pruebas y localhost para desarrollo.
 
-- Acepta solamente POST desde el origen configurado.
-- Valida datos del comprador, entrega, pago y límites del carrito.
+## Comportamiento implementado
+
+- Acepta POST y preflight OPTIONS; aplica CORS a los orígenes de pruebas permitidos.
+- Exige un token Turnstile válido antes de procesar pedidos.
+- Valida nombre, teléfono, entrega, dirección, pago y límites del carrito.
 - Consulta nombre, precio y stock actuales en `public.products`.
-- Ignora cualquier precio o total enviado por el navegador.
+- Ignora precios, subtotales y totales que pudiera enviar el navegador.
 - Calcula el descuento del 10% por transferencia en el servidor.
-- Inserta el pedido con estado `pending` y devuelve los importes calculados.
+- Inserta el pedido con estado `pending` y devuelve los importes verificados.
 
 ## Pendientes antes de habilitar
 
-1. Implementar rate limiting y una protección anti-bots (por ejemplo, Turnstile) para el endpoint público.
-2. Resolver reserva atómica de stock para evitar que dos pedidos pendientes consuman las mismas unidades.
-3. Conectar el checkout del frontend a `supabase.functions.invoke("create-order", ...)`.
-4. Revisar y aplicar las políticas RLS/grants en una ventana coordinada.
-5. Probar pedidos de efectivo/transferencia, cantidades inválidas, stock insuficiente, errores de red y cancelaciones.
-6. Desplegar solamente después de la autorización expresa del usuario.
+1. Integrar el widget Turnstile en el checkout y configurar sus claves. La función devuelve 503 mientras falte el secreto y rechaza tokens inválidos.
+2. Añadir rate limiting complementario; CAPTCHA y CORS no sustituyen un límite de solicitudes.
+3. Resolver reserva atómica de stock para evitar que dos pedidos pendientes consuman las mismas unidades.
+4. Conectar el checkout de pruebas a `supabase.functions.invoke("create-order", ...)` y dejar de insertar directamente desde el navegador.
+5. Revisar y aplicar políticas RLS/grants en una ventana coordinada; no retirar el INSERT actual antes de que el nuevo checkout esté desplegado y probado.
+6. Probar pedidos de efectivo/transferencia, cantidades inválidas, stock insuficiente, errores de red y cancelaciones.
+7. Desplegar solamente después de la autorización expresa del usuario.
 
-El control CORS ayuda a restringir navegadores, pero no sustituye rate limiting ni validación del lado servidor.
+**Importante:** CORS restringe navegadores, pero no es autenticación. La protección antispam implementada es Turnstile; aún falta rate limiting y reserva transaccional de inventario.
