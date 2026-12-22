@@ -69,15 +69,18 @@ select is(
 );
 
 -- A reserved order can be confirmed without a second stock deduction.
-select set_config(
-  'request.jwt.claims',
-  '{"app_metadata":{"role":"store_admin"}}',
-  false
-);
-
 select lives_ok(
   format(
-    'select public.confirm_order(%L::uuid)',
+    $sql$do $do$
+    begin
+      perform set_config(
+        'request.jwt.claims',
+        '{"role":"authenticated","app_metadata":{"role":"store_admin"}}',
+        true
+      );
+      perform public.confirm_order(%L::uuid);
+    end
+    $do$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000001'::uuid)
   ),
@@ -99,7 +102,16 @@ select is(
 
 select lives_ok(
   format(
-    'select public.cancel_order(%L::uuid)',
+    $sql$do $do$
+    begin
+      perform set_config(
+        'request.jwt.claims',
+        '{"role":"authenticated","app_metadata":{"role":"store_admin"}}',
+        true
+      );
+      perform public.cancel_order(%L::uuid);
+    end
+    $do$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000001'::uuid)
   ),
@@ -179,15 +191,18 @@ select lives_ok(
   'se crea un pedido de prueba para comprobar permisos'
 );
 
-select set_config(
-  'request.jwt.claims',
-  '{"user_metadata":{"role":"store_admin"}}',
-  false
-);
-
 select throws_ok(
   format(
-    'select public.confirm_order(%L::uuid)',
+    $sql$do $do$
+    begin
+      perform set_config(
+        'request.jwt.claims',
+        '{"role":"authenticated","user_metadata":{"role":"store_admin"}}',
+        true
+      );
+      perform public.confirm_order(%L::uuid);
+    end
+    $do$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000002'::uuid)
   ),
@@ -203,15 +218,18 @@ select is(
   'el pedido permanece pendiente tras el rechazo'
 );
 
-select set_config(
-  'request.jwt.claims',
-  '{"app_metadata":{"role":"store_admin"}}',
-  false
-);
-
 select lives_ok(
   format(
-    'select public.cancel_order(%L::uuid)',
+    $sql$do $do$
+    begin
+      perform set_config(
+        'request.jwt.claims',
+        '{"role":"authenticated","app_metadata":{"role":"store_admin"}}',
+        true
+      );
+      perform public.cancel_order(%L::uuid);
+    end
+    $do$sql$,
     (select id from public.orders
      where idempotency_key = '00000000-0000-4000-8000-000000000002'::uuid)
   ),
