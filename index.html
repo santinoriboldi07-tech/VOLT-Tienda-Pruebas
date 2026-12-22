@@ -398,6 +398,7 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 <div class="volt-ai-research-actions"><button class="primary small" onclick="evaluateVOLTCandidate()">Evaluar oportunidad</button><button class="outline small" onclick="clearVOLTCandidateForm()">Limpiar</button></div>
 <div id="voltAICandidateResult" class="volt-ai-copy" aria-live="polite">Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.</div>
 <div class="volt-ai-candidate-list"><h5>Oportunidades evaluadas</h5><div id="voltAICandidateList">Todavía no guardaste oportunidades en este navegador.</div></div>
+<div class="volt-ai-candidate-list"><h5>Comparador: mejores oportunidades</h5><p class="volt-ai-market-note">Ordenadas por puntaje orientativo. No representa demanda comprobada ni garantiza ventas.</p><div id="voltAIComparison">Evaluá productos para generar una comparación.</div></div>
 <div class="volt-ai-ideas"><h5>Categorías para explorar</h5><div class="volt-ai-idea-tags"><span>Hogar</span><span>Mascotas</span><span>Fitness</span><span>Automotor</span><span>Belleza</span><span>Moda</span><span>Tecnología</span></div><small>Son líneas de investigación, no rankings de ventas ni tendencias verificadas.</small></div>
 </div>
 <div class="volt-ai-log"><h4>Actividad y límites</h4><ul><li>Publicidad paga: desactivada. Presupuesto mensual: $0 ARS.</li><li>Compras de mercadería: siempre requieren tu autorización.</li><li>Publicaciones: se generan borradores; no se publican sin conectar y autorizar una integración.</li><li>Este primer módulo analiza datos existentes; no inventa tendencias ni ventas.</li></ul></div>
@@ -632,8 +633,13 @@ function evaluateVOLTCandidate(){
 function renderVOLTCandidates(){
  const el=document.getElementById('voltAICandidateList');if(!el)return;
  const items=getVOLTCandidates();
- if(!items.length){el.textContent='Todavía no guardaste oportunidades en este navegador.';return}
+ const comparison=document.getElementById('voltAIComparison');
+ if(!items.length){el.textContent='Todavía no guardaste oportunidades en este navegador.';if(comparison)comparison.textContent='Evaluá productos para generar una comparación.';return}
  el.innerHTML=items.map(c=>'<article class="volt-ai-candidate"><div class="volt-ai-candidate-top"><div><b>'+esc(c.name)+'</b><small>'+esc(c.category)+' · Puntaje orientativo '+Number(c.score)+'/100</small></div><b>'+money(c.profit)+'/u.</b></div><small>Margen '+Number(c.margin).toFixed(1).replace('.',',')+'% · Demanda '+c.demand+'/5 · Competencia '+c.competition+'/5</small><small>'+esc(c.verdict)+'</small>'+(c.supplier?'<small>Proveedor investigado: '+esc(c.supplier)+'</small>':'')+(c.sourceUrl?'<a href="'+esc(c.sourceUrl)+'" target="_blank" rel="noopener">Consultar fuente original ↗</a>':'')+'<div class="volt-ai-candidate-actions"><button class="outline small" onclick="removeVOLTCandidate('+Number(c.id)+')">Eliminar</button></div></article>').join('');
+ if(comparison){
+  const ranked=[...items].sort((a,b)=>Number(b.score)-Number(a.score)||Number(b.profit)-Number(a.profit));
+  comparison.innerHTML=ranked.slice(0,5).map((c,i)=>'<article class="volt-ai-candidate"><div class="volt-ai-candidate-top"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><small>'+esc(c.category)+' · '+Number(c.score)+'/100 puntos orientativos</small></div><b>'+money(c.profit)+'/u.</b></div><small>Margen estimado: '+Number(c.margin).toFixed(1).replace('.',',')+'% · Costo total estimado: '+money(Number(c.cost)+Number(c.shipping)+Number(c.fees))+'</small>'+(c.supplier?'<small>Proveedor: '+esc(c.supplier)+'</small>':'')+'</article>').join('');
+ }
 }
 function removeVOLTCandidate(id){saveVOLTCandidates(getVOLTCandidates().filter(c=>c.id!==id));renderVOLTCandidates()}
 function clearVOLTCandidateForm(){activeVOLTResearchSource=null;['voltAICandidateName','voltAICost','voltAISalePrice','voltAIShipping','voltAIFees'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const out=document.getElementById('voltAICandidateResult');if(out)out.textContent='Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.'}
