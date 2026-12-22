@@ -166,12 +166,25 @@ on public.products for update to authenticated
 using ((select auth.uid()) = '4a30f688-a013-4f83-b9f5-efbd611d854e'::uuid)
 with check ((select auth.uid()) = '4a30f688-a013-4f83-b9f5-efbd611d854e'::uuid);
 
+-- 5) Permisos mínimos a nivel de tabla.
+-- IMPORTANTE: este bloque retira el INSERT directo de pedidos.
+-- NO APLICAR hasta que el checkout de la web use la Edge Function create-order
+-- validada y desplegada; de lo contrario, los clientes no podrán comprar.
+revoke all on table public.orders from anon, authenticated;
+grant select on table public.orders to authenticated;
+
+-- Productos: lectura pública; escrituras solamente para usuarios autenticados
+-- que además superen las políticas RLS de administrador anteriores.
+revoke all on table public.products from anon, authenticated;
+grant select on table public.products to anon, authenticated;
+grant insert, update, delete on table public.products to authenticated;
+
 commit;
 
 -- PENDIENTE ANTES DE PRODUCCION:
--- La política "Public can create orders" todavía permite INSERT anónimo de pedidos.
+-- La política "Public can create orders" debe eliminarse al activar el checkout seguro.
 -- El checkout actual envía items, total y status desde el navegador.
--- Debe reemplazarse por una RPC de creación de pedido que consulte precios/stock
--- desde products, calcule el total en servidor y valide cantidades, entrega y campos.
+-- Debe reemplazarse por la Edge Function create-order, que consulta precios/stock
+-- desde products, calcula el total en servidor y valida cantidades, entrega y campos.
 -- También conviene agregar protección anti-spam/rate limit y CAPTCHA.
 -- Activar "Leaked Password Protection" en Supabase Auth (Dashboard).
