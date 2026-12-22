@@ -72,33 +72,49 @@ jobs:
 
           # Each mutating entry point must begin with a read-only guard.
           for name in ("confirmOrder", "cancelOrder", "saveProduct", "adjustStock", "deleteProduct"):
-              pattern = r"(?:async\\s+)?function\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{\\s*if\\(TEST_MODE_READ_ONLY\\)\\{blockTestWrite\\(\\);return\\}"
-              if not re.search(pattern, scripts[0]):
+              declaration = "async function " + name + "("
+              start = scripts[0].find(declaration)
+              brace = scripts[0].find("{", start)
+              if start < 0 or brace < 0 or "if(TEST_MODE_READ_ONLY){blockTestWrite();return}" not in scripts[0][brace:brace + 140]:
                   raise SystemExit(f"{name} is missing its first-line read-only guard")
 
           # Whitelist every database mutation and its only permitted function.
           write_patterns = [
-              (r"\\.from\\(['\\\"]products['\\\"]\\)\\.upsert\\s*\\(", {"saveProduct", "initSupabaseData"}),
-              (r"\\.from\\(['\\\"]products['\\\"]\\)\\.update\\s*\\(", {"adjustStock"}),
-              (r"\\.from\\(['\\\"]products['\\\"]\\)\\.delete\\s*\\(", {"deleteProduct"}),
-              (r"\\.rpc\\(['\\\"]confirm_order['\\\"]", {"confirmOrder"}),
-              (r"\\.rpc\\(['\\\"]cancel_order['\\\"]", {"cancelOrder"}),
+              (".from('products').upsert(", {"saveProduct", "initSupabaseData"}),
+              ('.from("products").upsert(', {"saveProduct", "initSupabaseData"}),
+              (".from('products').update(", {"adjustStock"}),
+              ('.from("products").update(', {"adjustStock"}),
+              (".from('products').delete()", {"deleteProduct"}),
+              ('.from("products").delete()', {"deleteProduct"}),
+              (".rpc('confirm_order'", {"confirmOrder"}),
+              ('.rpc("confirm_order"', {"confirmOrder"}),
+              (".rpc('cancel_order'", {"cancelOrder"}),
+              ('.rpc("cancel_order"', {"cancelOrder"}),
           ]
-          declarations = list(re.finditer(r"(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\([^)]*\\)\\s*\\{", scripts[0]))
-          for pattern, allowed_owners in write_patterns:
-              for match in re.finditer(pattern, scripts[0]):
-                  previous = [decl for decl in declarations if decl.start() < match.start()]
-                  owner = previous[-1].group(1) if previous else ""
+          for token, allowed_owners in write_patterns:
+              offset = 0
+              while True:
+                  position = scripts[0].find(token, offset)
+                  if position < 0:
+                      break
+                  declaration = scripts[0].rfind("async function ", 0, position)
+                  name_start = declaration + len("async function ") if declaration >= 0 else -1
+                  name_end = scripts[0].find("(", name_start) if name_start >= 0 else -1
+                  owner = scripts[0][name_start:name_end].strip() if name_end >= 0 else ""
                   if owner not in allowed_owners:
                       raise SystemExit(f"Unexpected database mutation inside {owner or 'top-level code'}")
+                  offset = position + len(token)
 
           for method, name in (("resetPasswordForEmail", "sendRecoveryEmail"), ("updateUser", "saveNewPassword")):
-              if f".auth.{method}" in scripts[0]:
-                  pattern = r"(?:async\\s+)?function\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{\\s*if\\(TEST_MODE_READ_ONLY\\)"
-                  if not re.search(pattern, scripts[0]):
+              token = ".auth." + method
+              if token in scripts[0]:
+                  declaration = "async function " + name + "("
+                  start = scripts[0].find(declaration)
+                  brace = scripts[0].find("{", start)
+                  if start < 0 or brace < 0 or "if(TEST_MODE_READ_ONLY)" not in scripts[0][brace:brace + 180]:
                       raise SystemExit(f"Shared Supabase Auth mutation {method} is not blocked in test mode")
 
-          if re.search(r"\\.from\\(['\\\"]orders['\\\"]\\)\\.insert\\s*\\(", scripts[0]):
+          if ".from('orders').insert(" in scripts[0] or '.from("orders").insert(' in scripts[0]:
               raise SystemExit("Direct browser order creation is forbidden in the test storefront")
 
           print("Static storefront safety checks passed.")
