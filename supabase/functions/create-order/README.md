@@ -22,9 +22,10 @@ La función acepta el origen GitHub Pages de pruebas y localhost para desarrollo
 
 1. El cliente completa el checkout y resuelve Turnstile.
 2. La Edge Function valida CAPTCHA y los campos básicos.
-3. Llama a `public.create_order_with_stock` mediante la clave secreta del servidor.
-4. La transacción SQL bloquea las filas de productos en orden determinista, vuelve a validar precio/stock, descuenta las unidades reservadas e inserta el pedido pendiente.
-5. La función devuelve los importes calculados por el servidor y el identificador del pedido.
+3. Exige una `idempotency_key` UUID estable para ese intento de compra.
+4. Llama a `public.create_order_with_stock` mediante la clave secreta del servidor.
+5. La transacción bloquea la clave de idempotencia, comprueba si ya existe un pedido y, si es nuevo, bloquea productos en orden determinista, valida precio/stock, reserva unidades e inserta el pedido pendiente.
+6. Devuelve los importes calculados por el servidor y el identificador del pedido. Un reintento con la misma clave devuelve el pedido anterior sin reservar stock otra vez.
 
 El navegador no decide precios, totales ni disponibilidad.
 
@@ -62,6 +63,18 @@ Antes de desplegar:
 - Probar con una cuenta administradora y con otra cuenta autenticada sin rol.
 - Comprobar que `anon` no pueda ejecutar las RPC.
 - No ejecutar el borrador en el proyecto Supabase compartido.
+
+
+## Protección contra pedidos duplicados
+
+La migración agrega `orders.idempotency_key` con un índice único parcial y `orders.payment_method`. La Edge Function exige un UUID por intento y la transacción PostgreSQL toma un bloqueo asesor por esa clave antes de consultar o reservar stock.
+
+- Primera solicitud: crea el pedido y reserva stock.
+- Reintento con la misma clave: devuelve el pedido existente con `replayed: true`, sin volver a descontar stock.
+- Dos solicitudes simultáneas con la misma clave: se serializan; solo una crea el pedido.
+- Nueva compra: debe generar una clave nueva.
+
+El navegador debe mantener la misma clave mientras recupera/reintenta un checkout pendiente de respuesta. No debe reutilizarla para una compra distinta. La clave no sustituye las pruebas de abuso, CAPTCHA ni rate limiting.
 
 
 ## Protección contra pedidos duplicados
