@@ -522,7 +522,7 @@ function addSuggestedProduct(id){const p=products.find(x=>String(x.id)===String(
 
 function changeQty(key,delta){const item=cart[key];if(!item)return;const p=products.find(x=>String(x.id)===String(item.id));if(!p)return;const next=item.qty+delta;if(next<=0)delete cart[key];else if(next<=p.stock)item.qty=next;else alert('No hay stock suficiente.');persistCart();renderCart()}
 function openCart(){drawer.classList.add('open');shade.classList.add('show');renderCart();startCartSuggestionsAuto()}function closeCart(){stopCartSuggestionsAuto();drawer.classList.remove('open');shade.classList.remove('show')}
-function askProduct(id){const p=products.find(x=>x.id===id);if(!p)return;if(!settings.wa){alert('Primero configurá el WhatsApp de la tienda desde Administrar → Configuración.');return}const color=selectedColors[id]||'';const msg=`Hola VOLT, quiero consultar por ${p.name}${color?' en color '+color:''}. ¿Me pasan precio y disponibilidad?`;window.open('https://wa.me/'+settings.wa.replace(/\\D/g,'')+'?text='+encodeURIComponent(msg),'_blank');}
+function askProduct(id){const p=products.find(x=>x.id===id);if(!p)return;if(!settings.wa){alert('Primero configurá el WhatsApp de la tienda desde Administrar → Configuración.');return}const color=selectedColors[id]||'';const msg=p.stock<=0?`Hola VOLT, quiero que me avisen cuando vuelva a estar disponible ${p.name}${color?' en color '+color:''}.`:`Hola VOLT, quiero consultar por ${p.name}${color?' en color '+color:''}. ¿Me pasan precio y disponibilidad?`;window.open('https://wa.me/'+settings.wa.replace(/\\D/g,'')+'?text='+encodeURIComponent(msg),'_blank');}
 async function checkout(){
  const entries=Object.values(cart);
  if(!entries.length){alert('Tu carrito está vacío.');return}
