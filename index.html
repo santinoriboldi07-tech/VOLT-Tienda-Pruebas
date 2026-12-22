@@ -601,6 +601,38 @@ footer{padding:28px 0;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.product,.visual img,.hero-image img,.filters button{transition:none!important}}
 
+
+/* VOLT intro — animación limpia, elegante y sin giros 3D */
+.volt-intro:before{
+ width:min(62vw,430px);aspect-ratio:1;border:0;
+ background:radial-gradient(circle,color-mix(in srgb,#168bd8 24%,transparent) 0%,color-mix(in srgb,#168bd8 9%,transparent) 38%,transparent 70%);
+ box-shadow:none;filter:blur(12px);animation:voltIntroHalo 4.8s ease-in-out infinite alternate;
+}
+.volt-intro:after{
+ width:min(54vw,300px);height:1px;aspect-ratio:auto;border:0;border-radius:0;
+ background:linear-gradient(90deg,transparent,#39a9f588,#d7f2ff,#39a9f588,transparent);
+ box-shadow:0 0 22px #39a9f555;transform:none;animation:voltIntroShimmer 4s ease-in-out infinite;
+}
+.volt-intro-core{perspective:none;animation:voltIntroEntrance .95s cubic-bezier(.2,.75,.25,1) both}
+.volt-intro-logo{
+ font-size:clamp(58px,14vw,104px);letter-spacing:.2em;
+ text-shadow:0 0 16px #39a9f566,0 0 42px #168bd844;
+ animation:voltWordmarkReveal 1.15s cubic-bezier(.2,.75,.25,1) both;
+}
+.volt-intro-logo b{color:#48c5ff;text-shadow:0 0 22px #48c5ff88}
+.volt-intro-tag{animation:voltTagReveal .8s .28s ease both}
+.volt-intro-line{animation:voltLine .9s .35s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes voltIntroEntrance{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes voltWordmarkReveal{0%{opacity:0;filter:blur(7px);letter-spacing:.34em;transform:scale(.97)}65%{opacity:1;filter:blur(0)}100%{opacity:1;letter-spacing:.2em;transform:scale(1)}}
+@keyframes voltTagReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes voltIntroHalo{from{transform:scale(.94);opacity:.65}to{transform:scale(1.06);opacity:1}}
+@keyframes voltIntroShimmer{0%,100%{opacity:.3;transform:scaleX(.72)}50%{opacity:.85;transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){
+ .volt-intro:before,.volt-intro:after,.volt-intro-core,.volt-intro-logo,.volt-intro-tag,.volt-intro-line{animation:none!important}
+ .volt-intro-logo,.volt-intro-tag{opacity:1;filter:none;transform:none}
+ .volt-intro-line{width:min(48vw,230px)}
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
