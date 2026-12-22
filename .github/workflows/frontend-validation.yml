@@ -117,6 +117,15 @@ jobs:
           if ".from('orders').insert(" in scripts[0] or '.from("orders").insert(' in scripts[0]:
               raise SystemExit("Direct browser order creation is forbidden in the test storefront")
 
+          # The safe test cart must offer one complete WhatsApp inquiry without creating orders.
+          if "function askCartWhatsApp()" not in scripts[0]:
+              raise SystemExit("The test cart is missing its WhatsApp inquiry flow")
+          if 'onclick="askCartWhatsApp()"' not in html:
+              raise SystemExit("The cart WhatsApp action is not connected to its button")
+          for required in ("encodeURIComponent(message)", "Total estimado:", "no genera un pedido ni reserva stock"):
+              if required not in html:
+                  raise SystemExit(f"Missing safe cart inquiry behavior or disclaimer: {required}")
+
           print("Static storefront safety checks passed.")
           PY
           node --check /tmp/volt-storefront.js
