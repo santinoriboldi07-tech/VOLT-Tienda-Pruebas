@@ -23,6 +23,10 @@ Este documento describe pruebas que deben ejecutarse en una base Supabase aislad
 ## Stock y transacciones
 - [ ] Un pedido válido reserva exactamente las unidades solicitadas.
 - [ ] Dos checkouts simultáneos por la última unidad: solo uno puede crear el pedido.
+- [ ] Dos solicitudes simultáneas con la misma clave de idempotencia devuelven el mismo pedido y reservan stock una sola vez.
+- [ ] Reintentar con la misma clave después de perder la respuesta devuelve el pedido original.
+- [ ] Una compra nueva con una clave nueva crea un pedido independiente.
+- [ ] La misma clave no puede quedar asociada a dos pedidos (índice único).
 - [ ] Si falla un producto de un carrito múltiple, no queda descontado stock de los demás.
 - [ ] Confirmar un pedido pendiente reservado no vuelve a descontar stock.
 - [ ] Cancelar un pedido pendiente reservado devuelve stock exactamente una vez.
@@ -40,7 +44,8 @@ Este documento describe pruebas que deben ejecutarse en una base Supabase aislad
 
 ## Errores y experiencia de compra
 - [ ] Si falla la red antes de crear el pedido, no se descuenta stock.
-- [ ] Si se crea el pedido pero se pierde la respuesta, el cliente puede recuperar el estado sin duplicar la compra.
+- [ ] Si se crea el pedido pero se pierde la respuesta, el cliente reintenta con la misma clave y recupera el pedido sin duplicar la compra.
+- [ ] La clave permanece estable durante reintentos y cambia al iniciar un checkout nuevo.
 - [ ] Los errores de stock muestran un mensaje claro y permiten actualizar el carrito.
 - [ ] No se muestran claves secretas ni mensajes internos de PostgreSQL al cliente.
 - [ ] Se verifica el descuento del 10% por transferencia y su redondeo.
