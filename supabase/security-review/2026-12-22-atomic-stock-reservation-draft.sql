@@ -211,7 +211,7 @@ $$;
 -- No browser role can execute this privileged stock/order transaction.
 revoke all on function public.create_order_with_stock(uuid, text, text, text, text, text, text, jsonb)
   from public, anon, authenticated;
-grant execute on function public.create_order_with_stock(text, text, text, text, text, text, jsonb)
+grant execute on function public.create_order_with_stock(uuid, text, text, text, text, text, text, jsonb)
   to service_role;
 
 -- Keep compatibility with orders created before stock reservation existed.
