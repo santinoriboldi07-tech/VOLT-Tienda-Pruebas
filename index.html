@@ -397,7 +397,7 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 </div>
 <div class="volt-ai-research-actions"><button class="primary small" onclick="evaluateVOLTCandidate()">Evaluar oportunidad</button><button class="outline small" onclick="clearVOLTCandidateForm()">Limpiar</button></div>
 <div id="voltAICandidateResult" class="volt-ai-copy" aria-live="polite">Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.</div>
-<div class="volt-ai-candidate-list"><h5>Oportunidades evaluadas</h5><div id="voltAICandidateList">Todavía no guardaste oportunidades en este navegador.</div></div>
+<div class="volt-ai-candidate-list"><div class="volt-ai-candidate-top"><h5>Oportunidades evaluadas</h5><button class="outline small" onclick="exportVOLTCandidates()">Exportar CSV</button></div><div id="voltAICandidateList">Todavía no guardaste oportunidades en este navegador.</div></div>
 <div class="volt-ai-candidate-list"><h5>Comparador: mejores oportunidades</h5><p class="volt-ai-market-note">Ordenadas por puntaje orientativo. No representa demanda comprobada ni garantiza ventas.</p><div id="voltAIComparison">Evaluá productos para generar una comparación.</div></div>
 <div class="volt-ai-ideas"><h5>Categorías para explorar</h5><div class="volt-ai-idea-tags"><span>Hogar</span><span>Mascotas</span><span>Fitness</span><span>Automotor</span><span>Belleza</span><span>Moda</span><span>Tecnología</span></div><small>Son líneas de investigación, no rankings de ventas ni tendencias verificadas.</small></div>
 </div>
@@ -654,6 +654,16 @@ function renderVOLTCandidates(){
   const ranked=[...items].sort((a,b)=>Number(b.score)-Number(a.score)||Number(b.profit)-Number(a.profit));
   comparison.innerHTML=ranked.slice(0,5).map((c,i)=>'<article class="volt-ai-candidate"><div class="volt-ai-candidate-top"><div><b>'+(i+1)+'. '+esc(c.name)+'</b><small>'+esc(c.category)+' · '+Number(c.score)+'/100 puntos orientativos</small></div><b>'+money(c.profit)+'/u.</b></div><small>Margen estimado: '+Number(c.margin).toFixed(1).replace('.',',')+'% · Costo total estimado: '+money(Number(c.cost)+Number(c.shipping)+Number(c.fees))+'</small>'+(c.supplier?'<small>Proveedor: '+esc(c.supplier)+'</small>':'')+'</article>').join('');
  }
+}
+function exportVOLTCandidates(){
+ const items=getVOLTCandidates();if(!items.length){alert('Todavía no hay oportunidades para exportar.');return}
+ const columns=['Producto','Categoría','Proveedor','Costo ARS','Precio venta ARS','Envío ARS','Otros costos ARS','Ganancia estimada ARS','Margen %','Demanda estimada','Competencia estimada','Puntaje orientativo','Clasificación','Fuente','Fecha'];
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const classify=c=>Number(c.profit)<=0?'No rentable':Number(c.margin)<15?'Margen ajustado':Number(c.score)>=75?'Prometedora':'Para revisar';
+ const rows=items.map(c=>[c.name,c.category,c.supplier,c.cost,c.price,c.shipping,c.fees,c.profit,Number(c.margin).toFixed(2),c.demand,c.competition,c.score,classify(c),c.sourceUrl,c.createdAt].map(quote).join(';'));
+ const csv='\\uFEFF'+[columns.map(quote).join(';'),...rows].join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='volt-store-oportunidades.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 function removeVOLTCandidate(id){saveVOLTCandidates(getVOLTCandidates().filter(c=>c.id!==id));renderVOLTCandidates()}
 function clearVOLTCandidateForm(){activeVOLTResearchSource=null;['voltAICandidateName','voltAICost','voltAISalePrice','voltAIShipping','voltAIFees'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const out=document.getElementById('voltAICandidateResult');if(out)out.textContent='Completá los datos para conocer la ganancia estimada, el margen y una recomendación inicial.'}
