@@ -53,6 +53,12 @@ Studio local: http://127.0.0.1:54323
 API local: http://127.0.0.1:54321  
 Postgres local: 127.0.0.1:54322
 
+## Automatización en GitHub
+
+El workflow `.github/workflows/supabase-local-tests.yml` levanta un Supabase efímero en un runner de GitHub, aplica el baseline y el borrador únicamente a esa base temporal, ejecuta pgTAP y prueba dos solicitudes simultáneas con la misma clave. Se ejecuta al cambiar archivos de `supabase/`, en pull requests y manualmente desde Actions.
+
+El repositorio de pruebas es público y usa un runner Linux estándar; GitHub indica que esos runners son gratuitos para repositorios públicos. No se conecta al proyecto Supabase alojado ni requiere secretos. Si GitHub Actions está deshabilitado en la configuración del repositorio, habrá que habilitarlo para ver los resultados.
+
 ## Qué cubre la suite
 
 - Creación de pedido y reserva de stock.
