@@ -1,37 +1,51 @@
 # VOLT STORE — checkout seguro (borrador de pruebas)
 
-Esta Edge Function está diseñada para reemplazar la inserción directa de pedidos desde el navegador.
+Esta Edge Function valida el pedido y delega la creación/reserva de inventario a una única transacción PostgreSQL.
 
 ## Estado
 
-**Código preparado; todavía NO desplegado ni conectado al checkout.** El proyecto Supabase no tiene esta Edge Function desplegada. No se modificó la tienda principal ni se activó este endpoint.
+**Código preparado; todavía NO desplegado ni conectado al checkout.** El proyecto Supabase compartido no se modificó. La tienda principal tampoco se modificó.
+
+Archivos relacionados:
+- `index.ts`: endpoint protegido con Turnstile.
+- `../../security-review/2026-12-22-atomic-stock-reservation-draft.sql`: borrador SQL de reserva atómica y compatibilidad con pedidos anteriores.
 
 ## Secretos requeridos en Supabase
 
 - `SUPABASE_URL` (provista por el entorno Edge Functions).
-- `SUPABASE_SECRET_KEYS` con una clave `default`, o `SUPABASE_SERVICE_ROLE_KEY` heredada. El secreto nunca debe incluirse en el frontend ni en Git.
+- `SUPABASE_SECRET_KEYS` con una clave `default`, o `SUPABASE_SERVICE_ROLE_KEY` heredada. Nunca incluir secretos en Git ni en el HTML.
 - `TURNSTILE_SECRET_KEY` para validar CAPTCHA del lado servidor.
 
-No se requiere configurar un secreto en el HTML. La función incluye el origen GitHub Pages de pruebas y localhost para desarrollo.
+La función acepta el origen GitHub Pages de pruebas y localhost para desarrollo. Rechaza solicitudes sin un origen permitido.
 
-## Comportamiento implementado
+## Flujo previsto
 
-- Acepta POST y preflight OPTIONS; aplica CORS a los orígenes de pruebas permitidos.
-- Exige un token Turnstile válido antes de procesar pedidos.
-- Valida nombre, teléfono, entrega, dirección, pago y límites del carrito.
-- Consulta nombre, precio y stock actuales en `public.products`.
-- Ignora precios, subtotales y totales que pudiera enviar el navegador.
-- Calcula el descuento del 10% por transferencia en el servidor.
-- Inserta el pedido con estado `pending` y devuelve los importes verificados.
+1. El cliente completa el checkout y resuelve Turnstile.
+2. La Edge Function valida CAPTCHA y los campos básicos.
+3. Llama a `public.create_order_with_stock` mediante la clave secreta del servidor.
+4. La transacción SQL bloquea las filas de productos en orden determinista, vuelve a validar precio/stock, descuenta las unidades reservadas e inserta el pedido pendiente.
+5. La función devuelve los importes calculados por el servidor y el identificador del pedido.
 
-## Pendientes antes de habilitar
+El navegador no decide precios, totales ni disponibilidad.
 
-1. Integrar el widget Turnstile en el checkout y configurar sus claves. La función devuelve 503 mientras falte el secreto y rechaza tokens inválidos.
-2. Añadir rate limiting complementario; CAPTCHA y CORS no sustituyen un límite de solicitudes.
-3. Resolver reserva atómica de stock para evitar que dos pedidos pendientes consuman las mismas unidades.
-4. Conectar el checkout de pruebas a `supabase.functions.invoke("create-order", ...)` y dejar de insertar directamente desde el navegador.
-5. Revisar y aplicar políticas RLS/grants en una ventana coordinada; no retirar el INSERT actual antes de que el nuevo checkout esté desplegado y probado.
-6. Probar pedidos de efectivo/transferencia, cantidades inválidas, stock insuficiente, errores de red y cancelaciones.
-7. Desplegar solamente después de la autorización expresa del usuario.
+## Compatibilidad de pedidos
 
-**Importante:** CORS restringe navegadores, pero no es autenticación. La protección antispam implementada es Turnstile; aún falta rate limiting y reserva transaccional de inventario.
+La columna `orders.stock_reserved` permite distinguir los pedidos nuevos de los antiguos:
+- Pedidos existentes: `false` por defecto; conservan el comportamiento anterior.
+- Pedidos nuevos: reservan stock al crearse.
+- Confirmar un pedido nuevo no vuelve a descontar stock.
+- Cancelar un pedido nuevo pendiente devuelve el stock.
+- Cancelar un pedido confirmado devuelve el stock una sola vez.
+
+## Bloqueos antes de habilitar
+
+1. Configurar una clave y un widget Turnstile gratuitos; el checkout del frontend todavía no envía el token.
+2. Añadir rate limiting complementario.
+3. Resolver autorización estricta de administrador para `confirm_order` y `cancel_order`. El control actual `auth.uid() IS NOT NULL` solo demuestra que hay sesión, no que sea el administrador de la tienda.
+4. Revisar y aplicar el borrador SQL en una base de pruebas aislada. No ejecutarlo en el proyecto compartido.
+5. Conectar el checkout de pruebas a `functions.invoke("create-order", ...)` y enviar `payment_method` y `captcha_token`.
+6. Probar concurrencia: dos pedidos simultáneos por la última unidad; solo uno debe poder reservarla.
+7. Probar cancelaciones, confirmaciones, pedidos antiguos y fallos de red.
+8. Desplegar solo después de autorización expresa del usuario.
+
+CORS no es autenticación; Turnstile y rate limiting tampoco reemplazan la validación transaccional de stock.
