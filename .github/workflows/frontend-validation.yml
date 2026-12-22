@@ -179,6 +179,22 @@ jobs:
               if required not in html and required not in scripts[0]:
                   raise SystemExit(f"Missing accessible product detail behavior: {required}")
 
+          # Keep core visual and navigation accessibility protections in place.
+          image_tags = re.findall(r"<img\\b[^>]*>", html, flags=re.IGNORECASE)
+          if any(not re.search(r"\\balt\\s*=", tag, flags=re.IGNORECASE) for tag in image_tags):
+              raise SystemExit("Every static image must provide alternative text")
+
+          blank_links = re.findall(
+              r"<a\\b(?=[^>]*\\btarget=[\\\"']_blank[\\\"'])[^>]*>",
+              html,
+              flags=re.IGNORECASE,
+          )
+          if any(not re.search(r"\\brel=[\\\"'][^\\\"']*\\bnoopener\\b", tag, flags=re.IGNORECASE) for tag in blank_links):
+              raise SystemExit("Links opening a new tab must include rel=noopener")
+
+          if not re.search(r"@media\\s*\\(\\s*prefers-reduced-motion\\s*:\\s*reduce\\s*\\)", html):
+              raise SystemExit("The storefront must respect reduced-motion preferences")
+
           print("Static storefront safety checks passed.")
           PY
           node --check /tmp/volt-storefront.js
