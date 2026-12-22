@@ -47,7 +47,7 @@ begin
   if p_phone is null or length(btrim(p_phone)) not between 6 and 40 then
     raise exception 'INVALID_PHONE';
   end if;
-  if p_delivery_method not in (
+  if p_delivery_method is null or p_delivery_method not in (
     'Retiro coordinado',
     'Envío local gratis (La Emilia)',
     'Envío nacional (costo a coordinar)'
@@ -58,10 +58,11 @@ begin
      and (p_address is null or length(btrim(p_address)) < 5) then
     raise exception 'INVALID_DELIVERY_ADDRESS';
   end if;
-  if p_payment_method not in ('efectivo', 'transferencia') then
+  if p_payment_method is null or p_payment_method not in ('efectivo', 'transferencia') then
     raise exception 'INVALID_PAYMENT_METHOD';
   end if;
-  if jsonb_typeof(p_items) <> 'array'
+  if p_items is null
+     or jsonb_typeof(p_items) is distinct from 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 20 then
     raise exception 'INVALID_ITEMS';
