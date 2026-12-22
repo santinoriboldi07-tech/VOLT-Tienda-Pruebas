@@ -127,76 +127,47 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, secretKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const ids = [...quantities.keys()];
-    const { data: products, error: productsError } = await admin
-      .from("products")
-      .select("id,name,price,stock")
-      .in("id", ids);
 
-    if (productsError) {
-      console.error("No se pudieron consultar productos:", productsError.message);
-      return json({ error: "No se pudo validar el carrito. Intentá más tarde." }, 500, origin);
-    }
-    if (!products || products.length !== ids.length) {
-      return json({ error: "Uno o más productos ya no están disponibles." }, 409, origin);
-    }
+    const normalizedItems = [...quantities.entries()].map(([product_id, quantity]) => ({
+      product_id,
+      quantity,
+      color: colors.get(product_id) ?? "",
+    }));
 
-    let subtotal = 0;
-    const verifiedItems = [];
-    for (const product of products) {
-      const quantity = quantities.get(String(product.id)) ?? 0;
-      const price = Number(product.price);
-      const stock = Number(product.stock);
-      if (!Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(stock) || stock < quantity) {
-        return json({ error: "El stock o el precio de un producto cambió. Actualizá el carrito." }, 409, origin);
+    // The database RPC locks product rows, checks stock, reserves units and
+    // inserts the pending order in one transaction.
+    const { data: result, error: orderError } = await admin.rpc("create_order_with_stock", {
+      p_customer_name: customerName,
+      p_phone: phone,
+      p_delivery_method: delivery,
+      p_address: address || null,
+      p_notes: notes || null,
+      p_payment_method: payment,
+      p_items: normalizedItems,
+    });
+
+    if (orderError || !result?.order_id) {
+      console.error("No se pudo reservar stock y crear el pedido:", orderError?.message ?? "respuesta incompleta");
+      const message = orderError?.message ?? "";
+      if (message.includes("STOCK_INSUFFICIENT")) {
+        return json({ error: "No hay stock suficiente de uno de los productos. Actualizá el carrito." }, 409, origin);
       }
-      subtotal += price * quantity;
-      verifiedItems.push({
-        product_id: String(product.id),
-        product_name: cleanText(product.name, 160),
-        quantity,
-        unit_price: price,
-        color: colors.get(String(product.id)) ?? "",
-      });
-    }
-
-    if (!Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 1_000_000_000) {
-      return json({ error: "El total del pedido no es válido." }, 400, origin);
-    }
-
-    const discount = payment === "transferencia" ? Math.round(subtotal * 0.10) : 0;
-    const total = subtotal - discount;
-    const paymentLabel = payment === "transferencia" ? "Transferencia" : "Efectivo";
-    const orderNotes = `Medio de pago: ${paymentLabel}${notes ? " | Aclaraciones: " + notes : ""}`;
-
-    const { data: order, error: insertError } = await admin
-      .from("orders")
-      .insert({
-        customer_name: customerName,
-        phone,
-        delivery_method: delivery,
-        address,
-        notes: orderNotes,
-        items: verifiedItems,
-        total,
-        status: "pending",
-      })
-      .select("id")
-      .single();
-
-    if (insertError) {
-      console.error("No se pudo crear el pedido:", insertError.message);
-      return json({ error: "No se pudo registrar el pedido. Intentá de nuevo." }, 500, origin);
+      if (message.includes("PRODUCT_UNAVAILABLE")) {
+        return json({ error: "Uno de los productos ya no está disponible." }, 409, origin);
+      }
+      return json({ error: "No se pudo registrar el pedido. Intentá nuevamente." }, 500, origin);
     }
 
     return json({
       ok: true,
-      order_id: order.id,
-      items: verifiedItems,
-      subtotal,
-      discount,
-      total,
-      payment_method: paymentLabel,
+      order_id: result.order_id,
+      items: result.items,
+      subtotal: result.subtotal,
+      discount: result.discount,
+      total: result.total,
+      payment_method: result.payment_method,
+      status: "pending",
+      stock_reserved: true,
     }, 201, origin);
   } catch (error) {
     console.error("Error inesperado en create-order:", error);
