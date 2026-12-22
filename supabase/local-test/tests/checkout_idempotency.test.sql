@@ -72,7 +72,7 @@ select is(
 select set_config(
   'request.jwt.claims',
   '{"app_metadata":{"role":"store_admin"}}',
-  true
+  false
 );
 
 select lives_ok(
@@ -182,7 +182,7 @@ select lives_ok(
 select set_config(
   'request.jwt.claims',
   '{"user_metadata":{"role":"store_admin"}}',
-  true
+  false
 );
 
 select throws_ok(
@@ -206,7 +206,7 @@ select is(
 select set_config(
   'request.jwt.claims',
   '{"app_metadata":{"role":"store_admin"}}',
-  true
+  false
 );
 
 select lives_ok(
