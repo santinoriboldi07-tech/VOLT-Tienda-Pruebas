@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check inline JavaScript syntax
+      - name: Check inline JavaScript syntax and test-site safeguards
         run: |
           python3 - <<'PY'
           import re
@@ -36,7 +36,7 @@ jobs:
 
           html = Path("index.html").read_text(encoding="utf-8")
           scripts = re.findall(
-              r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>',
+              r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>',
               html,
               flags=re.IGNORECASE | re.DOTALL,
           )
@@ -45,7 +45,7 @@ jobs:
           Path("/tmp/volt-storefront.js").write_text(scripts[0], encoding="utf-8")
 
           checkout = re.search(
-              r'async function checkout\\(\\)(.*?)\\nasync function openAdmin\\(',
+              r'async function checkout\(\)(.*?)\nasync function openAdmin\(',
               scripts[0],
               flags=re.DOTALL,
           )
