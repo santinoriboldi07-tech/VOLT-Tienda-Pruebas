@@ -371,6 +371,13 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 </div>
 <div class="volt-ai-research-actions"><button class="primary small" onclick="saveVOLTResearchNote()">Guardar hallazgo</button><button class="outline small" onclick="exportVOLTResearchNotes()">Exportar CSV</button></div>
 <div id="voltAIResearchNotes" class="volt-ai-notes-list">Todavía no guardaste hallazgos.</div>
+<div class="volt-ai-market" style="margin-top:12px">
+<h5>Comparador de proveedores por producto</h5>
+<p class="volt-ai-market-note">Compará cotizaciones guardadas para el mismo producto. Ordena por precio informado más envío informado; revisá si el envío corresponde a toda la compra o a cada unidad.</p>
+<div class="field"><label for="voltAISupplierCompareProduct">Producto a comparar</label><select id="voltAISupplierCompareProduct" onchange="renderVOLTSupplierComparison()"><option value="">Guardá cotizaciones en la bitácora</option></select></div>
+<div id="voltAISupplierComparison" class="volt-ai-notes-list" style="margin-top:9px">Guardá al menos dos cotizaciones del mismo producto para compararlas.</div>
+<small>La comparación usa únicamente tus registros locales. No consulta precios en vivo ni verifica reputación, disponibilidad o condiciones comerciales.</small>
+</div>
 <small class="volt-ai-market-note">No se verifica automáticamente que los precios sigan vigentes ni que el proveedor sea confiable. Confirmá todo antes de comprar.</small>
 </div>
 <div class="volt-ai-market">
@@ -549,6 +556,7 @@ function renderVOLTAI(){
  renderVOLTCandidates();
  renderVOLTResearchNotes();
  renderVOLTSuppliers();
+ renderVOLTSupplierComparison();
  el('voltAIProducts').textContent=active.length;
  el('voltAILowStock').textContent=low.length;
  el('voltAISales').textContent=confirmed.length;
@@ -633,6 +641,29 @@ function exportVOLTSuppliers(){
  const csv='\uFEFF'+[cols.map(quote).join(';'),...rows].join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='volt-store-proveedores.csv';a.click();URL.revokeObjectURL(url);
+}
+function renderVOLTSupplierComparison(){
+ const select=document.getElementById('voltAISupplierCompareProduct'),out=document.getElementById('voltAISupplierComparison');if(!select||!out)return;
+ const notes=getVOLTResearchNotes();
+ const products=[...new Set(notes.map(n=>String(n.product||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const previous=select.value;
+ select.innerHTML=products.length?products.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join(''):'<option value="">No hay productos en la bitácora</option>';
+ if(products.includes(previous))select.value=previous;
+ const chosen=select.value;
+ if(!chosen){out.textContent='Guardá cotizaciones en la bitácora para habilitar la comparación.';return}
+ const quotes=notes.filter(n=>String(n.product||'').trim().toLocaleLowerCase('es')===chosen.toLocaleLowerCase('es'));
+ const tracked=getVOLTSuppliers();
+ const norm=v=>String(v||'').trim().toLocaleLowerCase('es');
+ const rows=quotes.map(n=>{
+  const price=Number(n.price),shipping=Number(n.shipping),hasPrice=Number.isFinite(price)&&price>0,hasShipping=Number.isFinite(shipping)&&shipping>=0;
+  const total=hasPrice?price+(hasShipping?shipping:0):null;
+  const supplier=tracked.find(p=>norm(p.name)===norm(n.supplier));
+  return {...n,total,hasPrice,hasShipping,tracked:supplier};
+ }).sort((a,b)=>{if(a.total===null)return 1;if(b.total===null)return -1;return a.total-b.total});
+ if(!rows.length){out.textContent='No hay cotizaciones guardadas para este producto.';return}
+ out.innerHTML=rows.map((q,i)=>'<article class="volt-ai-note"><div class="volt-ai-note-top"><div><b>'+(q.hasPrice&&i===0?'Menor costo registrado · ':'')+esc(q.supplier||'Proveedor sin nombre')+'</b><small>'+esc(q.category||'Sin categoría')+' · '+new Date(q.createdAt).toLocaleDateString('es-AR')+'</small></div><b>'+(q.total!==null?money(q.total):'Precio pendiente')+'</b></div><small>Producto: '+(q.hasPrice?money(q.price):'Sin precio')+' · Envío: '+(q.hasShipping?money(q.shipping):'Sin dato')+' · Compra mínima: '+(Number(q.minimum)>0?money(q.minimum):'No informada')+'</small>'+(q.tracked?'<small>Seguimiento: '+esc(q.tracked.status)+' · Valoración propia: '+(Number(q.tracked.rating)>0?q.tracked.rating+'/5':'Sin evaluar')+'</small>':'<small>Proveedor todavía no registrado en Seguimiento de proveedores.</small>')+(q.details?'<small>'+esc(q.details)+'</small>':'')+(q.url?'<a href="'+esc(q.url)+'" target="_blank" rel="noopener">Abrir cotización ↗</a>':'')+'</article>').join('');
+ if(rows.length===1)out.innerHTML+='<small>Hay una sola cotización guardada. Agregá otra del mismo producto para comparar alternativas.</small>';
+ else out.innerHTML+='<small>Ordenado por precio del producto + envío informado. El resultado no incluye necesariamente impuestos, comisiones, costos de pago ni envío prorrateado por unidad.</small>';
 }
 function renderVOLTResearchNotes(){
  const el=document.getElementById('voltAIResearchNotes');if(!el)return;
