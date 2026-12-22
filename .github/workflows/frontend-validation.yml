@@ -137,6 +137,10 @@ jobs:
               if required not in scripts[0]:
                   raise SystemExit(f"Missing cart stale-item protection: {required}")
 
+          # Favorite toggle labels must describe the action that will happen next.
+          if 'aria-label="${favorites.includes(String(p.id))?"Quitar de favoritos":"Guardar en favoritos"}"' not in scripts[0]:
+              raise SystemExit("Favorite buttons must announce whether they add or remove a favorite")
+
           # Cart drawer and product detail dialog accessibility and keyboard support.
           for required in (
               'role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle"',
