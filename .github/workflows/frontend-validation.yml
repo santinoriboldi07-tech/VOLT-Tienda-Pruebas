@@ -69,6 +69,56 @@ jobs:
 
           if 'name="robots" content="noindex,nofollow"' not in html:
               raise SystemExit("The test storefront must remain excluded from search indexing")
+
+          # Every remaining Supabase write must be isolated in a known function
+          # whose first action blocks it in read-only test mode.
+          function_body = {}
+          for match in re.finditer(r'async function ([A-Za-z_$][\\w$]*)\\s*\\([^)]*\\)\\s*\\{', scripts[0]):
+              name = match.group(1)
+              start = match.end()
+              next_match = re.search(r'\\n(?:async )?function [A-Za-z_$][\\w$]*\\s*\\(', scripts[0][start:])
+              end = start + next_match.start() if next_match else len(scripts[0])
+              function_body[name] = scripts[0][start:end]
+
+          guarded = {
+              "confirmOrder": "if(TEST_MODE_READ_ONLY){blockTestWrite();return}",
+              "cancelOrder": "if(TEST_MODE_READ_ONLY){blockTestWrite();return}",
+              "saveProduct": "if(TEST_MODE_READ_ONLY){blockTestWrite();return}",
+              "adjustStock": "if(TEST_MODE_READ_ONLY){blockTestWrite();return}",
+              "deleteProduct": "if(TEST_MODE_READ_ONLY){blockTestWrite();return}",
+          }
+          for name, guard in guarded.items():
+              body = function_body.get(name, "")
+              if not body.lstrip().startswith(guard):
+                  raise SystemExit(f"{name} is missing its first-line read-only guard")
+
+          for match in re.finditer(r"\\.from\\(['\\\"]([^'\\\"]+)['\\\"]\\)\\.(insert|upsert|update|delete)\\s*\\(", scripts[0]):
+              previous = list(re.finditer(r'(?:async )?function ([A-Za-z_$][\\w$]*)\\s*\\([^)]*\\)\\s*\\{', scripts[0][:match.start()]))
+              owner = previous[-1].group(1) if previous else ""
+              table, operation = match.group(1), match.group(2)
+              allowed = {
+                  ("products", "upsert"): {"saveProduct", "initSupabaseData"},
+                  ("products", "update"): {"adjustStock"},
+                  ("products", "delete"): {"deleteProduct"},
+              }
+              if owner not in allowed.get((table, operation), set()):
+                  raise SystemExit(f"Unexpected Supabase write: {table}.{operation} inside {owner or 'top-level code'}")
+
+          for match in re.finditer(r"\\.rpc\\(['\\\"]([^'\\\"]+)['\\\"]", scripts[0]):
+              previous = list(re.finditer(r'(?:async )?function ([A-Za-z_$][\\w$]*)\\s*\\([^)]*\\)\\s*\\{', scripts[0][:match.start()]))
+              owner = previous[-1].group(1) if previous else ""
+              if (match.group(1), owner) not in {("confirm_order", "confirmOrder"), ("cancel_order", "cancelOrder")}:
+                  raise SystemExit(f"Unexpected Supabase RPC write: {match.group(1)} inside {owner or 'top-level code'}")
+
+          for method, owner in (("resetPasswordForEmail", "sendRecoveryEmail"), ("updateUser", "saveNewPassword")):
+              if f".auth.{method}" in scripts[0]:
+                  body = function_body.get(owner, "")
+                  if "if(TEST_MODE_READ_ONLY)" not in body[:180]:
+                      raise SystemExit(f"Shared Supabase Auth mutation {method} is not blocked in test mode")
+
+          if ".from('orders').insert" in scripts[0] or '.from("orders").insert' in scripts[0]:
+              raise SystemExit("Direct browser order creation is forbidden in the test storefront")
+
           print("Static storefront safety checks passed.")
           PY
           node --check /tmp/volt-storefront.js
