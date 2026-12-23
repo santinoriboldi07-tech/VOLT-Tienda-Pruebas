@@ -1512,3 +1512,38 @@ function dismissVOLTIntro(){const intro=document.getElementById('voltIntro');if(
 (function startVOLTIntro(){const intro=document.getElementById('voltIntro');if(!intro)return;let seen=false;try{seen=sessionStorage.getItem('volt_intro_seen')==='1'}catch(e){}if(seen||window.matchMedia('(prefers-reduced-motion: reduce)').matches){intro.classList.add('is-hidden');return}window.setTimeout(dismissVOLTIntro,1750)})();
 
 </script></body></html>
+
+
+/* Ajuste final de aire interior para la portada en móviles */
+@media(max-width:760px){
+  .hero{
+    padding:28px 20px 30px!important;
+    margin:18px 0 22px!important;
+    gap:20px!important;
+    border-radius:22px;
+  }
+  .hero>div:first-child{
+    min-width:0;
+    padding:0 2px;
+  }
+  .hero .eyebrow{
+    max-width:100%;
+    white-space:normal;
+    line-height:1.5;
+  }
+  .hero h1{
+    margin:16px 0 17px!important;
+    max-width:100%;
+    overflow-wrap:normal;
+  }
+  .hero .lead{
+    margin:0;
+    max-width:100%;
+    padding:0 1px;
+  }
+  .hero-buttons{margin-top:20px!important}
+}
+@media(max-width:390px){
+  .hero{padding:24px 16px 26px!important}
+  .hero h1{font-size:clamp(35px,9.5vw,39px)!important}
+}
