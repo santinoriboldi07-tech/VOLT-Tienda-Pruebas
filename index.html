@@ -939,16 +939,18 @@ function stopCartSuggestionsAuto(){if(cartSuggestionsTimer!==null){clearInterval
 function startCartSuggestionsAuto(){
  stopCartSuggestionsAuto();
  const track=document.getElementById('cartSuggestions');
- if(!track||!drawer.classList.contains('open')||track.children.length<2||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!track||!drawer.classList.contains('open')||track.children.length<2)return;
  cartSuggestionsTimer=setInterval(()=>{
   if(!drawer.classList.contains('open')||!track.isConnected){stopCartSuggestionsAuto();return}
-  const first=track.querySelector('.cart-suggestion-card');
-  const step=first?first.getBoundingClientRect().width+10:142;
-  const end=track.scrollWidth-track.clientWidth;
-  if(end<=8)return;
-  if(track.scrollLeft>=end-8)track.scrollTo({left:0,behavior:'smooth'});
-  else track.scrollBy({left:step,behavior:'smooth'});
- },3200);
+  const cards=[...track.querySelectorAll('.cart-suggestion-card')];
+  if(cards.length<2)return;
+  const maxScroll=track.scrollWidth-track.clientWidth;
+  if(maxScroll<=8)return;
+  const current=track.scrollLeft;
+  const next=cards.find(card=>card.offsetLeft>current+12);
+  const target=next?Math.min(next.offsetLeft,maxScroll):0;
+  track.scrollTo({left:target,behavior:'smooth'});
+ },3600);
 }
 function bindCartSuggestionsPause(){
  const track=document.getElementById('cartSuggestions');if(!track||track.dataset.autoBound)return;
@@ -1546,4 +1548,30 @@ function dismissVOLTIntro(){const intro=document.getElementById('voltIntro');if(
 @media(max-width:390px){
   .hero{padding:24px 16px 26px!important}
   .hero h1{font-size:clamp(35px,9.5vw,39px)!important}
+}
+
+
+/* Corrección firme del margen interno de portada y autoplay del carrusel del carrito */
+@media(max-width:760px){
+  main .hero{
+    padding:30px 20px 32px!important;
+    box-sizing:border-box!important;
+  }
+  main .hero>div:first-child{
+    width:100%;
+    min-width:0;
+    padding-left:2px!important;
+    padding-right:2px!important;
+    box-sizing:border-box;
+  }
+  main .hero .eyebrow,
+  main .hero h1,
+  main .hero .lead,
+  main .hero .hero-buttons{
+    max-width:100%;
+  }
+}
+@media(max-width:390px){
+  main .hero{padding:25px 16px 28px!important}
+  main .hero>div:first-child{padding-left:2px!important;padding-right:2px!important}
 }
