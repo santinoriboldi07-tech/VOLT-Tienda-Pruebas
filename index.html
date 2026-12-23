@@ -1598,7 +1598,7 @@ function editProduct(id){
  const p=products.find(x=>String(x.id)===String(id));
  if(!p){alert("No se encontró el producto para editar. Actualizá el inventario e intentá nuevamente.");return}
  editingGallery=getProductImages(p).slice(0,5);
- const fields={pName:p.name||"",pBrand:p.brand==="Apple"?"ACCESORIOS IPHONE":p.brand==="Samsung"?"ACCESORIOS SAMSUNG":(p.brand||"Genérica / Sin marca"),pCategory:p.cat||"",pPrice:p.price??"",pStock:p.stock??0,pImage:editingGallery[0]&&editingGallery[0].startsWith("http")?editingGallery[0]:"",pGalleryUrls:"",pColors:(p.colors||[]).join(", "),pDesc:p.desc||""};
+ const fields={pName:p.name||"",pBrand:p.brand==="Apple"?"ACCESORIOS IPHONE":p.brand==="Samsung"?"ACCESORIOS SAMSUNG":(p.brand||"Genérica / Sin marca"),pCategory:p.cat||"",pPrice:p.price??"",pStock:p.stock??0,pImage:"",pGalleryUrls:"",pColors:(p.colors||[]).join(", "),pDesc:p.desc||""};
  for(const [fieldId,value] of Object.entries(fields)){const el=document.getElementById(fieldId);if(el)el.value=value}
  updateGalleryPreview();editing=p.id;const saveBtn=document.getElementById("saveProductBtn");if(saveBtn)saveBtn.textContent="Guardar cambios";
  const formStart=document.getElementById("pName");if(formStart){formStart.focus({preventScroll:true});requestAnimationFrame(()=>formStart.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"}))}
