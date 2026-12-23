@@ -281,28 +281,25 @@ header{background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filte
 }
 
 
-/* VOLT cinematic intro + detalles 3D */
-.volt-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#132b4a 0%,#080d18 48%,#03050b 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
+/* VOLT intro — identidad limpia, brillo sutil y entrada breve */
+.volt-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#142b45 0%,#080d18 52%,#03050b 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
 .volt-intro.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
-.volt-intro:before,.volt-intro:after{content:"";position:absolute;width:min(75vw,520px);aspect-ratio:1;border:1px solid #39a9f555;border-radius:50%;box-shadow:0 0 45px #168bd833,inset 0 0 45px #168bd822;animation:voltOrbit 5s linear infinite}
-.volt-intro:after{width:min(58vw,390px);border-color:#9a7bff66;animation-duration:7s;animation-direction:reverse;transform:rotateX(68deg)}
-.volt-intro-core{position:relative;z-index:1;text-align:center;perspective:800px;animation:voltIntroPop 1s cubic-bezier(.16,.8,.2,1) both}
-.volt-intro-logo{font-size:clamp(58px,14vw,104px);font-weight:1000;letter-spacing:.22em;line-height:1;text-shadow:0 0 22px #39a9f5aa,0 0 65px #168bd866;animation:voltLogo3d 1.4s cubic-bezier(.2,.8,.2,1) both}
+.volt-intro-core{position:relative;z-index:1;text-align:center;animation:voltIntroPop .85s cubic-bezier(.2,.75,.25,1) both}
+.volt-intro-symbol{width:clamp(54px,10vw,76px);height:clamp(64px,12vw,88px);margin:0 auto 17px;color:#63caff;filter:drop-shadow(0 0 12px #39a9f588);animation:voltBoltGlow 2.8s .7s ease-in-out infinite alternate}
+.volt-intro-symbol svg{display:block;width:100%;height:100%}
+.volt-intro-logo{font-size:clamp(58px,14vw,104px);font-weight:950;letter-spacing:.18em;line-height:1;text-shadow:0 0 22px #39a9f555;animation:voltLogoReveal 1s .12s ease both}
 .volt-intro-logo b{color:#48c5ff}
-.volt-intro-tag{margin-top:18px;font-size:10px;letter-spacing:.34em;font-weight:800;color:#a9c9e8}
-.volt-intro-line{height:2px;width:0;margin:24px auto 0;background:linear-gradient(90deg,transparent,#39a9f5,#b8e8ff,transparent);box-shadow:0 0 18px #39a9f5;animation:voltLine .85s .25s ease forwards}
+.volt-intro-tag{margin-top:17px;font-size:10px;letter-spacing:.28em;font-weight:800;color:#a9c9e8}
+.volt-intro-line{height:2px;width:0;margin:23px auto 0;background:linear-gradient(90deg,transparent,#39a9f5,#d8f5ff,#39a9f5,transparent);box-shadow:0 0 14px #39a9f5aa;animation:voltLine .8s .45s ease forwards}
 .volt-intro-skip{position:absolute;right:22px;bottom:22px;background:#ffffff12;color:#dcecff;border:1px solid #ffffff30;border-radius:99px;padding:8px 13px;font-size:11px}
-@keyframes voltIntroPop{from{opacity:0;transform:translateY(24px) scale(.82)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes voltLogo3d{0%{transform:rotateX(55deg) translateY(18px);filter:blur(8px)}70%{transform:rotateX(-8deg)}100%{transform:rotateX(0);filter:blur(0)}}
-@keyframes voltOrbit{from{transform:rotate(0deg) scale(.92)}to{transform:rotate(360deg) scale(.92)}}
-@keyframes voltLine{to{width:min(48vw,230px)}}
+@keyframes voltIntroPop{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes voltLogoReveal{from{opacity:0;filter:blur(5px);letter-spacing:.3em}to{opacity:1;filter:blur(0);letter-spacing:.18em}}
+@keyframes voltBoltGlow{from{filter:drop-shadow(0 0 7px #39a9f566);transform:translateY(0)}to{filter:drop-shadow(0 0 17px #39a9f5cc);transform:translateY(-2px)}}
+@keyframes voltLine{to{width:min(46vw,210px)}}
 .hero-image{position:relative;isolation:isolate}
-.hero-image:before{content:"";position:absolute;z-index:-1;width:72%;aspect-ratio:1;left:14%;top:14%;border-radius:50%;background:radial-gradient(circle,#39a9f54a,transparent 68%);filter:blur(12px);animation:voltHeroGlow 5s ease-in-out infinite alternate}
-.hero-image:after{content:"";position:absolute;z-index:0;pointer-events:none;width:55%;height:24%;left:22%;top:36%;border:1px solid #39a9f555;border-radius:50%;transform:rotate(-18deg);box-shadow:0 0 18px #39a9f522;animation:voltRing 9s linear infinite}
+.hero-image:before{content:"";position:absolute;z-index:-1;width:72%;aspect-ratio:1;left:14%;top:14%;border-radius:50%;background:radial-gradient(circle,#39a9f536,transparent 68%);filter:blur(15px)}
 .hero-image img{position:relative;z-index:1}
-@keyframes voltHeroGlow{from{transform:scale(.88);opacity:.55}to{transform:scale(1.12);opacity:1}}
-@keyframes voltRing{from{transform:rotate(-18deg) scale(.92)}to{transform:rotate(342deg) scale(.92)}}
-@media(prefers-reduced-motion:reduce){.volt-intro:before,.volt-intro:after,.volt-intro-core,.volt-intro-logo,.volt-intro-line,.hero-image:before,.hero-image:after{animation:none!important}.volt-intro{transition:none}}
+@media(prefers-reduced-motion:reduce){.volt-intro-core,.volt-intro-symbol,.volt-intro-logo,.volt-intro-line{animation:none!important}.volt-intro{transition:none}}
 
 
 /* Tarjetas 3D interactivas VOLT */
@@ -748,7 +745,7 @@ footer{padding:28px 0;font-size:11px}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<div class="volt-intro" id="voltIntro" aria-label="Bienvenido a VOLT"><div class="volt-intro-core"><div class="volt-intro-logo">VOL<b>T</b></div><div class="volt-intro-tag">TECNOLOGÍA · ESTILO · VOLT</div><div class="volt-intro-line"></div></div><button class="volt-intro-skip" type="button" onclick="dismissVOLTIntro()">Saltar ✕</button></div>
+<div class="volt-intro" id="voltIntro" aria-label="Bienvenido a VOLT"><div class="volt-intro-core"><div class="volt-intro-symbol" aria-hidden="true"><svg viewBox="0 0 64 80" fill="none"><path d="M37 3 10 43h18l-3 34 29-45H35l2-29Z" fill="currentColor"/></svg></div><div class="volt-intro-logo">VOL<b>T</b></div><div class="volt-intro-tag">TECNOLOGÍA · ESTILO · VOLT</div><div class="volt-intro-line"></div></div><button class="volt-intro-skip" type="button" onclick="dismissVOLTIntro()">Saltar ✕</button></div>
 <header><div class="wrap"><a class="brand" href="#inicio" style="text-decoration:none;color:inherit">VOL<b>T</b></a><nav><a href="#catalogo">Catálogo</a><a href="#nosotros">Por qué VOLT</a></nav><div class="actions"><a class="location-shortcut" href="#ubicacion" aria-label="Ver ubicación de VOLT STORE" title="Ubicación: La Emilia"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></a><button class="outline small" id="themeToggle" onclick="toggleTheme()" aria-label="Cambiar tema">☀️ Tema claro</button><button class="outline small" onclick="openAdmin()">Administrar</button></div><button class="primary small cart-button" onclick="openCart()" aria-label="Abrir carrito de compras"><svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="cart-label">Carrito</span><span id="cartCount" class="cart-count" aria-live="polite">0</span></button></div></header>
 <main class="wrap">
 <section class="hero" id="inicio"><div><span class="eyebrow">TECNOLOGÍA PARA TODOS LOS DÍAS</span><h1>Tu tecnología,<br>tus accesorios,<br><span>tu estilo.</span></h1><p class="lead">Explorá tecnología, hogar, moda, belleza y mucho más. Comprá fácil, recibí tus productos con envío local gratis en La Emilia o coordiná envíos a cualquier punto del país.</p><div class="hero-buttons"><a class="btn primary" href="#catalogo">Explorar productos ↗</a><a class="btn outline" href="#nosotros">Conocé VOLT</a></div></div><div class="hero-image" role="img" aria-label="Rayo y logotipo VOLT"><div class="volt-hero-art"><div class="volt-art-glow"></div><svg class="volt-art-bolt" viewBox="0 0 120 160" aria-hidden="true"><path d="M72 5 18 88h37l-8 67 57-91H67z" fill="url(#voltBoltGradient)"/><defs><linearGradient id="voltBoltGradient" x1="18" y1="5" x2="104" y2="155" gradientUnits="userSpaceOnUse"><stop stop-color="#9be5ff"/><stop offset=".48" stop-color="#39a9f5"/><stop offset="1" stop-color="#1676d2"/></linearGradient></defs></svg><div class="volt-art-word">VOL<span>T</span></div><div class="volt-art-caption">TECNOLOGÍA · ESTILO · VOLT</div></div></div></section>
