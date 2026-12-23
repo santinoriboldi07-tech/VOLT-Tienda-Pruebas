@@ -725,7 +725,7 @@ footer{padding:28px 0;font-size:11px}
  header .actions .location-shortcut{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--paper);opacity:1}
  header .actions button{width:100%;min-width:0;min-height:42px;padding:8px 9px;font-size:12px;white-space:nowrap}
  header .cart-button{grid-area:cart;min-height:42px;padding:9px 13px;font-size:13px;white-space:nowrap}
- .hero{grid-template-columns:minmax(0,1fr)!important;gap:22px!important;padding:34px 0 38px!important}
+ .hero{grid-template-columns:minmax(0,1fr)!important;gap:22px!important;padding:34px 16px 38px!important}
  .hero h1{font-size:clamp(39px,10vw,52px)!important;line-height:1.02;max-width:12ch}
  .lead{font-size:15px;line-height:1.7}
  .hero-buttons{display:grid;grid-template-columns:1fr;gap:9px;margin-top:20px}
@@ -939,18 +939,19 @@ function stopCartSuggestionsAuto(){if(cartSuggestionsTimer!==null){clearInterval
 function startCartSuggestionsAuto(){
  stopCartSuggestionsAuto();
  const track=document.getElementById('cartSuggestions');
- if(!track||!drawer.classList.contains('open')||track.children.length<2)return;
+ if(!track||!drawer.classList.contains('open')||track.querySelectorAll('.cart-suggestion-card').length<2)return;
  cartSuggestionsTimer=setInterval(()=>{
   if(!drawer.classList.contains('open')||!track.isConnected){stopCartSuggestionsAuto();return}
   const cards=[...track.querySelectorAll('.cart-suggestion-card')];
-  if(cards.length<2)return;
   const maxScroll=track.scrollWidth-track.clientWidth;
-  if(maxScroll<=8)return;
+  if(cards.length<2||maxScroll<=8)return;
+  const trackLeft=track.getBoundingClientRect().left;
   const current=track.scrollLeft;
-  const next=cards.find(card=>card.offsetLeft>current+12);
-  const target=next?Math.min(next.offsetLeft,maxScroll):0;
+  const next=cards.find(card=>(card.getBoundingClientRect().left-trackLeft)+current>current+12);
+  const nextLeft=next?current+(next.getBoundingClientRect().left-trackLeft):maxScroll;
+  const target=next?Math.min(nextLeft,maxScroll):0;
   track.scrollTo({left:target,behavior:'smooth'});
- },3600);
+ },3200);
 }
 function bindCartSuggestionsPause(){
  const track=document.getElementById('cartSuggestions');if(!track||track.dataset.autoBound)return;
