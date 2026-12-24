@@ -772,6 +772,25 @@ footer{padding:28px 0;font-size:11px}
  .detail-modal{padding:12px}
  .detail-gallery-thumb{flex-basis:54px;min-width:54px;width:54px;height:50px}
 }
+
+/* Controles de galería cómodos y sin desbordes en móvil */
+.gallery-admin-tools,.gallery-admin-tools>*{min-width:0;max-width:100%}
+.gallery-admin-tools input[type="file"]{width:100%;min-width:0;max-width:100%;font:inherit;font-size:12px;color:var(--muted)}
+.gallery-admin-tools textarea{box-sizing:border-box;min-width:0;max-width:100%;font:inherit;font-size:13px}
+.gallery-admin-preview{min-width:0;max-width:100%;align-items:flex-start}
+.gallery-admin-thumb{flex:0 0 92px;min-width:0}
+@media(max-width:600px){
+ .gallery-admin-tools{gap:10px}
+ .gallery-admin-tools input[type="file"]{padding:9px;border:1px dashed var(--line);border-radius:10px;background:var(--bg)}
+ .gallery-admin-preview{gap:8px}
+ .gallery-admin-thumb{flex-basis:82px;width:82px}
+ .gallery-admin-thumb img{width:82px;height:70px}
+ .gallery-admin-thumb button{min-height:36px;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
